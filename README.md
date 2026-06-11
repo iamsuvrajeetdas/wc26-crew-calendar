@@ -30,7 +30,7 @@ Also tests: (b) do late-created events fire subscriber notifications at all (P1 
 - **Lineups CONFIRMED on ESPN summary:** `rosters[]` 26 players/team, `starter: true` ×11, position abbreviations, `formationPlace`. `keyEvents[]` = scorer source. Header echoes event id (id-mismatch guard works).
 - **fd.org free tier serves WC2026:** 104/104 matches, zod OK, `tla` FIFA codes included. Stages: GROUP_STAGE 72 / LAST_32 16 / LAST_16 8 / QUARTER_FINALS 4 / SEMI_FINALS 2 / THIRD_PLACE 1 / FINAL 1. **No venue on free tier** → venue/city come from ESPN (plan E2 source swap). **Knockout placeholders are null names** → slot labels come from ESPN abbreviations ("2A", "1B"…), already in our pinned title format.
 - **Crosswalk 104/104, zero manual fixes** (`bun scripts/build-crosswalk.ts` → `fixtures/crosswalk.json`): 72 by team pair, 32 knockouts by unique kickoff time. Bonus discovered: ESPN carries US broadcasters (FOX/Peacock) per match — deferred TODO E6 (TV info) is revivable for free.
-- Tapes: `fixtures/fdorg-2026-06-12.json`, `fixtures/espn-scoreboard-2026-06-12.json`, `fixtures/espn-summary-760415.json` (MEX–RSA live), `fixtures/crosswalk.json`.
+- Tapes: `fixtures/fdorg-2026-06-11.json`, `fixtures/espn-scoreboard-2026-06-11.json`, `fixtures/espn-summary-760415.json` (MEX–RSA live), `fixtures/crosswalk.json`.
 
 ### Write soak
 During the first live window after wiring: count writes/hour, set `quota_days.budget` empirically (placeholder 8000).
