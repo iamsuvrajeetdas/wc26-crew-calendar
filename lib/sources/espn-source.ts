@@ -4,7 +4,7 @@
 // full time for scorers. All parses are defensive: zod failure or vocabulary
 // surprises degrade to last-known-good, never throw.
 
-import { EspnScoreboardZ, ESPN_SCOREBOARD, ESPN_SUMMARY, assertEventMatches, parseClock } from "../adapters/espn";
+import { EspnScoreboardZ, ESPN_SCOREBOARD, ESPN_SUMMARY, assertEventMatches, buildLineup, parseClock } from "../adapters/espn";
 import { isInLineupPollWindow } from "../window";
 import type { MatchSource } from "../engine";
 import type { Lineup, Match, MatchState } from "../types";
@@ -54,25 +54,9 @@ async function fetchSummary(espnEventId: string): Promise<{ lineups: Lineup[] | 
 
     let lineups: Lineup[] | null = null;
     if (Array.isArray(json.rosters)) {
-      const built: Lineup[] = [];
-      for (const team of json.rosters) {
-        const starters = (team.roster ?? []).filter((p: any) => p.starter);
-        if (starters.length === 0) continue;
-        const order: Record<string, string[]> = { GK: [], DF: [], MF: [], FW: [] };
-        const posMap: Record<string, keyof typeof order> = { G: "GK", D: "DF", M: "MF", F: "FW" };
-        for (const p of starters) {
-          const abbr: string = p.position?.abbreviation ?? "M";
-          const bucket = posMap[abbr.charAt(0)] ?? "MF";
-          order[bucket].push(p.athlete?.displayName ?? "?");
-        }
-        built.push({
-          teamCode: team.team?.abbreviation ?? team.team?.displayName?.slice(0, 3)?.toUpperCase() ?? "???",
-          formation: [order.DF.length, order.MF.length, order.FW.length].filter((n) => n > 0).join("-"),
-          rows: (Object.entries(order) as [string, string[]][])
-            .filter(([, players]) => players.length > 0)
-            .map(([pos, players]) => ({ pos, players })),
-        });
-      }
+      const built = json.rosters
+        .map((team: Parameters<typeof buildLineup>[0]) => buildLineup(team))
+        .filter(Boolean) as Lineup[];
       if (built.length > 0) lineups = built;
     }
 

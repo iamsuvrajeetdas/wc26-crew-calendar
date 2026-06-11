@@ -77,3 +77,46 @@ describe("guards", () => {
     expect(fdStatusToState("SOMETHING_NEW")).toBeNull();
   });
 });
+
+describe("buildLineup (against real MEX-RSA tape positions)", () => {
+  it("buckets detailed ESPN positions and uses ESPN formation verbatim", async () => {
+    const { buildLineup } = await import("./espn");
+    const team = {
+      formation: "4-1-4-1",
+      team: { abbreviation: "MEX" },
+      roster: [
+        { starter: true, formationPlace: 1, position: { abbreviation: "G", name: "Goalkeeper" }, athlete: { displayName: "Raúl Rangel" } },
+        { starter: true, formationPlace: 6, position: { abbreviation: "CD-L" }, athlete: { displayName: "Johan Vásquez" } },
+        { starter: true, formationPlace: 5, position: { abbreviation: "CD-R" }, athlete: { displayName: "César Montes" } },
+        { starter: true, formationPlace: 3, position: { abbreviation: "LB" }, athlete: { displayName: "Jesús Gallardo" } },
+        { starter: true, formationPlace: 2, position: { abbreviation: "RB" }, athlete: { displayName: "Israel Reyes" } },
+        { starter: true, formationPlace: 4, position: { abbreviation: "DM" }, athlete: { displayName: "Érik Lira" } },
+        { starter: true, formationPlace: 10, position: { abbreviation: "CM-L" }, athlete: { displayName: "Álvaro Fidalgo" } },
+        { starter: true, formationPlace: 8, position: { abbreviation: "CM-R" }, athlete: { displayName: "Brian Gutiérrez" } },
+        { starter: true, formationPlace: 11, position: { abbreviation: "LM" }, athlete: { displayName: "Julián Quiñones" } },
+        { starter: true, formationPlace: 7, position: { abbreviation: "RM" }, athlete: { displayName: "Roberto Alvarado" } },
+        { starter: true, formationPlace: 9, position: { abbreviation: "F" }, athlete: { displayName: "Raúl Jiménez" } },
+        { starter: false, position: { abbreviation: "G" }, athlete: { displayName: "Bench Keeper" } },
+      ],
+    };
+    const l = buildLineup(team)!;
+    expect(l.formation).toBe("4-1-4-1");
+    expect(l.teamCode).toBe("MEX");
+    const byPos = Object.fromEntries(l.rows.map((r) => [r.pos, r.players]));
+    expect(byPos.GK).toEqual(["Raúl Rangel"]);
+    expect(byPos.DF).toHaveLength(4); // RB(2), LB(3), CD-R(5), CD-L(6) — place-ordered
+    expect(byPos.DF[0]).toBe("Israel Reyes");
+    expect(byPos.MF).toHaveLength(5); // DM + CM-L + CM-R + LM + RM
+    expect(byPos.FW).toEqual(["Raúl Jiménez"]);
+  });
+  it("LW/RW are forwards, LWB/RWB are defenders", async () => {
+    const { bucketPosition } = await import("./espn");
+    expect(bucketPosition("LW")).toBe("FW");
+    expect(bucketPosition("RW")).toBe("FW");
+    expect(bucketPosition("LWB")).toBe("DF");
+    expect(bucketPosition("RWB")).toBe("DF");
+    expect(bucketPosition("AM")).toBe("MF");
+    expect(bucketPosition("ST")).toBe("FW");
+    expect(bucketPosition(undefined, "Center Defender")).toBe("DF");
+  });
+});
