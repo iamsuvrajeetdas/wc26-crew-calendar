@@ -128,7 +128,7 @@ async function main() {
   );
   const xwCount = await client.query(`select count(*)::int as n from matches where espn_event_id is not null`);
   console.log(`upserted ${upserted} matches`);
-  console.log("by state:", counts.rows.map((r) => `${r.state}=${r.n}`).join(" "));
+  console.log("by state:", counts.rows.map((r: { state: string; n: number }) => `${r.state}=${r.n}`).join(" "));
   console.log(`with espn_event_id: ${xwCount.rows[0].n}/104`);
   await client.end();
 }

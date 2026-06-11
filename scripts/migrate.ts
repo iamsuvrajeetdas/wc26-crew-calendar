@@ -45,7 +45,7 @@ async function main() {
   const r = await client.query(
     "select table_name from information_schema.tables where table_schema='public' order by 1",
   );
-  console.log("tables:", r.rows.map((x) => x.table_name).join(", "));
+  console.log("tables:", r.rows.map((x: { table_name: string }) => x.table_name).join(", "));
   await client.end();
 }
 

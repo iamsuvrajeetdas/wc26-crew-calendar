@@ -1,0 +1,192 @@
+// The sync engine — one tick, end to end:
+//   window check (idle fast-exit) → lease drain → adapters → state machine
+//   → render → reconcile fan-out (hash-skip + stale-write guard) → writer.
+//
+// Everything I/O is a port (Storage, MatchSource, CalendarWriter, Clock) so
+// the engine is fully testable against recorded fixtures, and the writer can
+// be DryRun (logs intended patches) until GOOGLE_REFRESH_TOKEN exists.
+
+import { applyTransition } from "./state-machine";
+import { isFresher } from "./lease";
+import { renderDescription, renderHash, renderTitle } from "./render";
+import { isIdle, isInLineupPollWindow, isInWindow } from "./window";
+import type { Match, MatchState } from "./types";
+
+// ── Ports ────────────────────────────────────────────────────────────────
+
+export interface FriendTarget {
+  friendId: string;
+  calendarId: string;
+}
+
+export interface MappingRow {
+  googleEventId: string | null; // null -> event must be created
+  lastSyncedHash: string | null;
+  lastAppliedFetchedAt: string | null;
+}
+
+export interface Storage {
+  /** All matches whose window contains `now`, plus any with pending placeholder renames. */
+  matchesInWindow(nowMs: number): Promise<Match[]>;
+  /** All kickoffs (for the idle fast-exit). */
+  allKickoffs(): Promise<string[]>;
+  saveMatch(m: Match): Promise<void>;
+  /** Friends that picked this match or follow either team. */
+  targetsFor(matchId: string, homeCode: string, awayCode: string): Promise<FriendTarget[]>;
+  mapping(matchId: string, friendId: string): Promise<MappingRow>;
+  saveMapping(matchId: string, friendId: string, row: MappingRow): Promise<void>;
+  addWrites(n: number, nowMs: number): Promise<void>;
+  log(entry: Record<string, unknown>): Promise<void>;
+}
+
+export interface MatchSource {
+  /** Transient layer (ESPN): live score/clock/state + lineups + scorers for matches in window. */
+  liveSnapshot(matches: Match[], nowMs: number): Promise<Match[]>;
+}
+
+export interface DesiredEvent {
+  title: string;
+  description: string;
+  startUtc: string;
+  endUtc: string;
+  matchId: string;
+}
+
+export interface CalendarWriter {
+  /** Create or patch; returns the google event id. Idempotent per mapping. */
+  ensure(calendarId: string, googleEventId: string | null, e: DesiredEvent): Promise<string>;
+}
+
+// ── Engine ───────────────────────────────────────────────────────────────
+
+export interface TickResult {
+  idle: boolean;
+  matchesProcessed: number;
+  patches: number;
+  skipsByHash: number;
+  staleSkips: number;
+  rejectedTransitions: number;
+}
+
+export function describeStatus(m: Match): string {
+  switch (m.state) {
+    case "scheduled":
+    case "lineups":
+      return m.home.placeholder || m.away.placeholder
+        ? "Teams decided when the bracket resolves"
+        : "Upcoming";
+    case "live":
+    case "extra_time":
+    case "penalties":
+      return "LIVE";
+    case "final":
+      return "Full time";
+    case "postponed":
+      return "Postponed — new time will sync automatically";
+    case "abandoned":
+      return "Abandoned";
+  }
+}
+
+export async function runTick(
+  deps: {
+    storage: Storage;
+    source: MatchSource;
+    writer: CalendarWriter;
+    now: () => number;
+  },
+): Promise<TickResult> {
+  const { storage, source, writer, now } = deps;
+  const result: TickResult = {
+    idle: false,
+    matchesProcessed: 0,
+    patches: 0,
+    skipsByHash: 0,
+    staleSkips: 0,
+    rejectedTransitions: 0,
+  };
+
+  // Idle fast-exit (Eng E2): <100ms when nothing is in window.
+  const kickoffs = await storage.allKickoffs();
+  if (isIdle(now(), kickoffs)) {
+    result.idle = true;
+    return result;
+  }
+
+  const inWindow = await storage.matchesInWindow(now());
+  const snapshots = await source.liveSnapshot(inWindow, now());
+  const byId = new Map(snapshots.map((s) => [s.id, s]));
+
+  for (const current of inWindow) {
+    const snap = byId.get(current.id);
+    if (!snap) continue;
+    result.matchesProcessed++;
+
+    // Stale-write guard (Eng E4): never apply an older snapshot.
+    if (!isFresher(snap.fetchedAtUtc, current.fetchedAtUtc)) {
+      result.staleSkips++;
+      continue;
+    }
+
+    // Transition whitelist (Eng A2). fd.org terminal states are applied by the
+    // fixture-refresh path; this path carries ESPN transient states.
+    const t = applyTransition(current.state, snap.state);
+    if (t.rejected) result.rejectedTransitions++;
+    const next: Match = { ...snap, state: t.next as MatchState };
+    await storage.saveMatch(next);
+
+    // Render once per match; fan out per friend.
+    const title = renderTitle(next);
+    const description = renderDescription({
+      match: next,
+      statusLine: describeStatus(next),
+      updatedAtVenueLocal: venueLocalLabel(next),
+    });
+    const hash = renderHash(title, description);
+    const kickoff = Date.parse(next.kickoffUtc);
+    const desired: DesiredEvent = {
+      title,
+      description,
+      startUtc: next.kickoffUtc,
+      endUtc: new Date(kickoff + 105 * 60_000).toISOString(),
+      matchId: next.id,
+    };
+
+    const targets = await storage.targetsFor(next.id, next.home.code, next.away.code);
+    for (const target of targets) {
+      const mapping = await storage.mapping(next.id, target.friendId);
+      if (mapping.lastSyncedHash === hash && mapping.googleEventId) {
+        result.skipsByHash++;
+        continue;
+      }
+      const eventId = await writer.ensure(target.calendarId, mapping.googleEventId, desired);
+      await storage.saveMapping(next.id, target.friendId, {
+        googleEventId: eventId,
+        lastSyncedHash: hash,
+        lastAppliedFetchedAt: next.fetchedAtUtc,
+      });
+      result.patches++;
+    }
+  }
+
+  await storage.addWrites(result.patches, now());
+  await storage.log({ kind: "tick", ...result });
+  return result;
+}
+
+function venueLocalLabel(m: Match): string | undefined {
+  if (!m.fetchedAtUtc) return undefined;
+  const hhmm = m.fetchedAtUtc.slice(11, 16);
+  return m.venueTzLabel ? `${hhmm} ${m.venueTzLabel}` : `${hhmm} UTC`;
+}
+
+/** Dry-run writer: logs intended calendar mutations; used until OAuth exists. */
+export class DryRunWriter implements CalendarWriter {
+  public calls: Array<{ calendarId: string; googleEventId: string | null; title: string }> = [];
+  async ensure(calendarId: string, googleEventId: string | null, e: DesiredEvent): Promise<string> {
+    this.calls.push({ calendarId, googleEventId, title: e.title });
+    return googleEventId ?? `dry-${e.matchId}-${calendarId}`;
+  }
+}
+
+export { isInWindow, isInLineupPollWindow };
