@@ -1,0 +1,31 @@
+/* Provisional design tokens (Design Pass 5 — /design-shotgun explores variants at build).
+   Rules: one accent, no purple, no gradients-by-default, no system-ui display font,
+   tabular numerals for every score. */
+
+:root {
+  --ink: #101113;
+  --paper: #fafaf8;
+  --pitch: #0a7d33;
+  --card-red: #c8102e;
+  --space: 4px;
+  --radius: 6px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
