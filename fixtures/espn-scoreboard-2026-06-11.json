@@ -136,17 +136,17 @@
           "timeValid": true,
           "recent": true,
           "status": {
-            "clock": 2700,
-            "displayClock": "45'+4'",
-            "period": 1,
+            "clock": 3540,
+            "displayClock": "59'",
+            "period": 2,
             "type": {
-              "id": "23",
-              "name": "STATUS_HALFTIME",
+              "id": "26",
+              "name": "STATUS_SECOND_HALF",
               "state": "in",
               "completed": false,
-              "description": "Halftime",
-              "detail": "HT",
-              "shortDetail": "HT"
+              "description": "Second Half",
+              "detail": "59'",
+              "shortDetail": "59'"
             }
           },
           "venue": {
@@ -319,7 +319,7 @@
                 {
                   "name": "wonCorners",
                   "abbreviation": "CW",
-                  "displayValue": "2"
+                  "displayValue": "3"
                 },
                 {
                   "name": "goalAssists",
@@ -329,17 +329,17 @@
                 {
                   "name": "possessionPct",
                   "abbreviation": "PP",
-                  "displayValue": "57.4"
+                  "displayValue": "56.1"
                 },
                 {
                   "name": "shotAssists",
                   "abbreviation": "SHAST",
-                  "displayValue": "9"
+                  "displayValue": "11"
                 },
                 {
                   "name": "shotsOnTarget",
                   "abbreviation": "SOG",
-                  "displayValue": "2"
+                  "displayValue": "3"
                 },
                 {
                   "name": "totalGoals",
@@ -349,7 +349,7 @@
                 {
                   "name": "totalShots",
                   "abbreviation": "SHOT",
-                  "displayValue": "10"
+                  "displayValue": "14"
                 }
               ]
             },
@@ -445,7 +445,7 @@
                 {
                   "name": "foulsCommitted",
                   "abbreviation": "FC",
-                  "displayValue": "6"
+                  "displayValue": "8"
                 },
                 {
                   "name": "wonCorners",
@@ -460,17 +460,17 @@
                 {
                   "name": "possessionPct",
                   "abbreviation": "PP",
-                  "displayValue": "42.6"
+                  "displayValue": "43.9"
                 },
                 {
                   "name": "shotAssists",
                   "abbreviation": "SHAST",
-                  "displayValue": "1"
+                  "displayValue": "2"
                 },
                 {
                   "name": "shotsOnTarget",
                   "abbreviation": "SOG",
-                  "displayValue": "1"
+                  "displayValue": "2"
                 },
                 {
                   "name": "totalGoals",
@@ -480,7 +480,7 @@
                 {
                   "name": "totalShots",
                   "abbreviation": "SHOT",
-                  "displayValue": "2"
+                  "displayValue": "3"
                 }
               ]
             }
@@ -618,6 +618,50 @@
                   "position": "CM-R"
                 }
               ]
+            },
+            {
+              "type": {
+                "id": "93",
+                "text": "Red Card"
+              },
+              "clock": {
+                "value": 2940,
+                "displayValue": "49'"
+              },
+              "team": {
+                "id": "467"
+              },
+              "scoreValue": 0,
+              "scoringPlay": false,
+              "redCard": true,
+              "yellowCard": false,
+              "penaltyKick": false,
+              "ownGoal": false,
+              "shootout": false,
+              "athletesInvolved": [
+                {
+                  "id": "228595",
+                  "displayName": "Sphephelo Sithole",
+                  "shortName": "S. Sithole",
+                  "fullName": "Sphephelo Sithole",
+                  "jersey": "13",
+                  "team": {
+                    "id": "467"
+                  },
+                  "links": [
+                    {
+                      "rel": [
+                        "playercard",
+                        "desktop",
+                        "athlete"
+                      ],
+                      "href": "https://www.espn.com/soccer/player/_/id/228595/sphephelo-sithole",
+                      "isHidden": false
+                    }
+                  ],
+                  "position": "CM"
+                }
+              ]
             }
           ],
           "odds": [
@@ -689,7 +733,7 @@
                   },
                   "current": {
                     "line": "o2.5",
-                    "odds": "+149",
+                    "odds": "+174",
                     "link": {
                       "rel": [
                         "over",
@@ -721,7 +765,7 @@
                   },
                   "current": {
                     "line": "u2.5",
-                    "odds": "-179",
+                    "odds": "-210",
                     "link": {
                       "rel": [
                         "under",
@@ -757,7 +801,7 @@
                   },
                   "current": {
                     "line": "-1.5",
-                    "odds": "-130",
+                    "odds": "-190",
                     "link": {
                       "rel": [
                         "homeSpread",
@@ -789,7 +833,7 @@
                   },
                   "current": {
                     "line": "+1.5",
-                    "odds": "-115",
+                    "odds": "+130",
                     "link": {
                       "rel": [
                         "awaySpread",
@@ -822,13 +866,12 @@
                     "odds": "-230"
                   },
                   "current": {
-                    "odds": "-1000",
+                    "odds": "OFF",
                     "link": {
                       "rel": [
                         "home",
                         "bets"
                       ],
-                      "href": "https://sportsbook.draftkings.com/gateway?s=__s__&wpcid=__wpcid__&wpsrc=413&wpcn=ESPN&wpscn=Widget&wpcrn=BetSlipDeepLink&wpscid=__wpscid__&wpcrid=xx&preurl=https%3A%2F%2Fsportsbook.draftkings.com%2Fevent%2F33260384%3Foutcomes%3D0ML84930095_1",
                       "tracking": {
                         "campaign": "betting-integrations",
                         "tags": {
@@ -850,13 +893,12 @@
                     "odds": "+750"
                   },
                   "current": {
-                    "odds": "+3500",
+                    "odds": "OFF",
                     "link": {
                       "rel": [
                         "away",
                         "bets"
                       ],
-                      "href": "https://sportsbook.draftkings.com/gateway?s=__s__&wpcid=__wpcid__&wpsrc=413&wpcn=ESPN&wpscn=Widget&wpcrn=BetSlipDeepLink&wpscid=__wpscid__&wpcrid=xx&preurl=https%3A%2F%2Fsportsbook.draftkings.com%2Fevent%2F33260384%3Foutcomes%3D0ML84930095_3",
                       "tracking": {
                         "campaign": "betting-integrations",
                         "tags": {
@@ -876,26 +918,6 @@
                   },
                   "close": {
                     "odds": "+330"
-                  },
-                  "current": {
-                    "odds": "+700",
-                    "link": {
-                      "rel": [
-                        "draw",
-                        "bets"
-                      ],
-                      "href": "https://sportsbook.draftkings.com/gateway?s=__s__&wpcid=__wpcid__&wpsrc=413&wpcn=ESPN&wpscn=Widget&wpcrn=BetSlipDeepLink&wpscid=__wpscid__&wpcrid=xx&preurl=https%3A%2F%2Fsportsbook.draftkings.com%2Fevent%2F33260384%3Foutcomes%3D0ML84930095_2",
-                      "tracking": {
-                        "campaign": "betting-integrations",
-                        "tags": {
-                          "league": "fifa.world",
-                          "sport": "soccer",
-                          "gameId": 760415,
-                          "betSide": "draw",
-                          "betType": "straight"
-                        }
-                      }
-                    }
                   }
                 }
               },
@@ -908,17 +930,17 @@
         }
       ],
       "status": {
-        "clock": 2700,
-        "displayClock": "45'+4'",
-        "period": 1,
+        "clock": 3540,
+        "displayClock": "59'",
+        "period": 2,
         "type": {
-          "id": "23",
-          "name": "STATUS_HALFTIME",
+          "id": "26",
+          "name": "STATUS_SECOND_HALF",
           "state": "in",
           "completed": false,
-          "description": "Halftime",
-          "detail": "HT",
-          "shortDetail": "HT"
+          "description": "Second Half",
+          "detail": "59'",
+          "shortDetail": "59'"
         }
       },
       "venue": {
@@ -952,18 +974,6 @@
           "isExternal": false,
           "isPremium": false,
           "isHidden": false
-        },
-        {
-          "language": "en-US",
-          "rel": [
-            "highlights",
-            "desktop"
-          ],
-          "href": "https://www.espn.com/soccer/video/_/gameId/760415",
-          "text": "Highlights",
-          "shortText": "Highlights",
-          "isExternal": false,
-          "isPremium": false
         }
       ]
     },
