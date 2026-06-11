@@ -16,7 +16,7 @@ Anchors: **June 13** A live with invites · **June 16** admin/venue/ICS · **Jun
 2. **Spikes (parallel, human-in-loop — see below)** ⟵ YOU ARE HERE
 3. Reconciler + sync route wiring (engine: window → lease drain → adapters → state machine → render → patch fan-out)
 4. Supabase project + migrations + calendar pre-creation
-5. Frontend: name-claim, picker, done/onboarding (specs in plan §Design Specifications)
+5. ~~Frontend: name-claim, picker, done/onboarding~~ ✅ (verified live in browser, real funnel walk)
 6. Live layer behind flags; alerts behind `ALERTS_ENABLED` (calendar-only synthetic events, decision #42)
 
 ## Spikes (run before engine wiring)
