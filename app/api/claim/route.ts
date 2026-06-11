@@ -1,54 +1,75 @@
-// Name claim: POST {name} → personal token (cookie + JSON). Claimed-name state
-// returns 409 ("Taken — that you? Open your personal link, or tell the builder").
-// Re-claim with the cookie of the same friend is idempotent.
+// Name claim — TYPE-YOUR-NAME flow (user change 2026-06-12): friends type any
+// name; the row is created on first claim (guestbook effect — the builder sees
+// who's actually using it). Cap 25 (quota math). Same-name conflict → 409
+// unless the device cookie proves it's the same person. Calendar provisioning
+// fires here when Google creds exist (on-demand; no pre-creation pool).
 
 import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/db";
 import { newToken } from "@/lib/friends";
+import { ensureFriendCalendar } from "@/lib/calendar";
+
+const MAX_FRIENDS = 25;
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
-    const name = typeof body.name === "string" ? body.name.trim().slice(0, 40) : "";
-    if (!name) return NextResponse.json({ error: "name required" }, { status: 422 });
+    const raw = typeof body.name === "string" ? body.name : "";
+    const name = raw.replace(/[<>]/g, "").trim().replace(/\s+/g, " ").slice(0, 24);
+    if (name.length < 2) return NextResponse.json({ error: "Type at least 2 characters." }, { status: 422 });
 
     const sb = supabase();
-    const { data: friend } = await sb
+    const cookieToken = req.cookies.get("wc26_token")?.value;
+
+    // Existing name? (case-insensitive)
+    const { data: existing } = await sb
       .from("friends")
       .select("id, display_name, invite_token, claimed_at")
-      .eq("display_name", name)
+      .ilike("display_name", name)
       .maybeSingle();
-    if (!friend) return NextResponse.json({ error: "unknown name" }, { status: 422 });
 
-    const cookieToken = req.cookies.get("wc26_token")?.value;
-    if (friend.claimed_at && cookieToken !== friend.invite_token) {
-      return NextResponse.json({ error: "claimed", name: friend.display_name }, { status: 409 });
-    }
-
-    let token = friend.invite_token;
-    if (!friend.claimed_at) {
-      token = newToken();
-      const { error } = await sb
-        .from("friends")
-        .update({ invite_token: token, claimed_at: new Date().toISOString() })
-        .eq("id", friend.id)
-        .is("claimed_at", null); // race guard: first tap wins
-      if (error) throw new Error(error.message);
-      const { data: check } = await sb.from("friends").select("invite_token").eq("id", friend.id).single();
-      if (check?.invite_token !== token) {
-        return NextResponse.json({ error: "claimed", name: friend.display_name }, { status: 409 });
+    if (existing) {
+      if (cookieToken === existing.invite_token) {
+        // Same device re-entering — idempotent.
+        return withCookie(NextResponse.json({ ok: true, token: existing.invite_token, name: existing.display_name }), existing.invite_token);
       }
+      return NextResponse.json({ error: "claimed", name: existing.display_name }, { status: 409 });
     }
 
-    const res = NextResponse.json({ ok: true, token, name: friend.display_name });
-    res.cookies.set("wc26_token", token, {
-      httpOnly: false, // the picker reads it client-side; tokens are capability URLs anyway
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 60,
-      path: "/",
-    });
-    return res;
+    const { count } = await sb.from("friends").select("id", { count: "exact", head: true });
+    if ((count ?? 0) >= MAX_FRIENDS) {
+      return NextResponse.json({ error: "The crew is full (25) — talk to the group admin." }, { status: 403 });
+    }
+
+    const token = newToken();
+    const { data: created, error } = await sb
+      .from("friends")
+      .insert({ display_name: name, invite_token: token, claimed_at: new Date().toISOString() })
+      .select("id")
+      .single();
+    if (error) {
+      // Unique-violation race: someone typed the same name simultaneously.
+      if (error.code === "23505") return NextResponse.json({ error: "claimed", name }, { status: 409 });
+      throw new Error(error.message);
+    }
+
+    // Provision the calendar now if creds exist (fire-and-forget — done page
+    // polls readiness; "being prepared" state covers the gap).
+    ensureFriendCalendar(created.id, name).catch(() => {});
+
+    await sb.from("sync_log").insert({ source: "claim", ok: true, detail: { name } });
+    return withCookie(NextResponse.json({ ok: true, token, name }), token);
   } catch (e) {
     return NextResponse.json({ error: String(e).slice(0, 200) }, { status: 500 });
   }
+}
+
+function withCookie(res: NextResponse, token: string): NextResponse {
+  res.cookies.set("wc26_token", token, {
+    httpOnly: false,
+    sameSite: "lax",
+    maxAge: 60 * 60 * 24 * 60,
+    path: "/",
+  });
+  return res;
 }

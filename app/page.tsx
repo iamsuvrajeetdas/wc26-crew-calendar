@@ -1,32 +1,30 @@
 "use client";
 
-// Invite page — one job: claim your name (Design spec §Identity model).
-// Hierarchy: what this is (one sentence) → name grid → ICS footer.
+// Invite page — TYPE-YOUR-NAME flow: one input, one button. The crew list
+// below is the guestbook (who's already in). Unique-name conflict → friendly
+// 409 state. Cap handled server-side.
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import WakaPlayer from "@/components/WakaPlayer";
 
-interface FriendChip {
-  name: string;
-  claimed: boolean;
-}
-
 export default function InvitePage() {
   const router = useRouter();
-  const [friends, setFriends] = useState<FriendChip[] | null>(null);
+  const [crew, setCrew] = useState<string[] | null>(null);
+  const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [claiming, setClaiming] = useState<string | null>(null);
+  const [claiming, setClaiming] = useState(false);
 
   useEffect(() => {
     fetch("/api/friends")
       .then((r) => r.json())
-      .then((d) => setFriends(d.friends ?? []))
-      .catch(() => setError("Couldn't load the crew list — try again."));
+      .then((d) => setCrew((d.friends ?? []).map((f: { name: string }) => f.name)))
+      .catch(() => setCrew([]));
   }, []);
 
-  const claim = async (name: string) => {
-    setClaiming(name);
+  const go = async () => {
+    if (name.trim().length < 2 || claiming) return;
+    setClaiming(true);
     setError(null);
     try {
       const res = await fetch("/api/claim", {
@@ -36,15 +34,15 @@ export default function InvitePage() {
       });
       const d = await res.json();
       if (res.status === 409) {
-        setError(`"${name}" is taken — that you? Open your personal link, or tell the group admin.`);
+        setError(`"${d.name}" is already in the crew — that you? Use your personal link (saved on your device), or pick a different name.`);
         return;
       }
       if (!res.ok) throw new Error(d.error);
       router.push(`/pick/${d.token}`);
-    } catch {
-      setError("Something hiccuped — tap your name again.");
+    } catch (e) {
+      setError(e instanceof Error && e.message.length < 80 ? e.message : "Something hiccuped — hit GO again.");
     } finally {
-      setClaiming(null);
+      setClaiming(false);
     }
   };
 
@@ -72,32 +70,54 @@ export default function InvitePage() {
       </div>
 
       <section className="panel">
-        <h2>Tap your name</h2>
-        <p className="sub">That&apos;s the whole sign-up.</p>
-        {error && <p style={{ color: "var(--card-red)", fontWeight: 700 }}>{error}</p>}
-        {!friends && !error && <p className="sub">Loading the crew…</p>}
-        {friends && friends.length === 0 && (
-          <p className="sub">No names seeded yet — the group admin adds the crew list, then this grid fills up.</p>
-        )}
-        <div className="name-grid">
-          {friends?.map((f) => (
-            <button
-              key={f.name}
-              className={`name-btn${f.claimed ? " claimed" : ""}`}
-              onClick={() => claim(f.name)}
-              disabled={claiming !== null}
-            >
-              {claiming === f.name ? "…" : f.name}
-            </button>
-          ))}
+        <h2>Type your name, kick off</h2>
+        <p className="sub">That&apos;s the whole sign-up. Your name = your spot in the crew.</p>
+        <div style={{ display: "flex", gap: 10 }}>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && go()}
+            placeholder="Your name…"
+            aria-label="Your name"
+            maxLength={24}
+            autoComplete="given-name"
+            style={{
+              flex: 1,
+              minWidth: 0,
+              minHeight: 52,
+              border: "2px solid var(--ink)",
+              borderRadius: 12,
+              padding: "0 14px",
+              font: "inherit",
+              fontWeight: 800,
+              fontSize: 17,
+            }}
+          />
+          <button className="big-btn" style={{ flex: "none", padding: "0 22px" }} onClick={go} disabled={claiming || name.trim().length < 2}>
+            {claiming ? "…" : "GO ⚽"}
+          </button>
         </div>
-        <p className="sub" style={{ marginTop: 12 }}>
-          Already claimed yours? Your personal link still works — it was saved on this device too.
-        </p>
+        {error && (
+          <p style={{ color: "var(--card-red)", fontWeight: 700, marginBottom: 0 }}>{error}</p>
+        )}
       </section>
 
+      {crew && crew.length > 0 && (
+        <section className="panel">
+          <h2>The crew so far</h2>
+          <p className="sub">{crew.length}/25 in. Don&apos;t be the friend who misses kickoff.</p>
+          <div className="chips">
+            {crew.map((n) => (
+              <span key={n} className="chip on" style={{ cursor: "default" }}>
+                {n}
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+
       <p style={{ fontSize: 13, textAlign: "center", opacity: 0.85 }}>
-        Not using Google Calendar? Each crew member also gets an .ics file (no live updates) after picking.
+        Not using Google Calendar? You&apos;ll get an .ics file too (no live updates).
       </p>
     </div>
   );
