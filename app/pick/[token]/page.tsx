@@ -8,6 +8,7 @@
 import { use, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import WakaPlayer from "@/components/WakaPlayer";
+import LiveStrip from "@/components/LiveStrip";
 import { flagFor } from "@/lib/flags-emoji";
 
 interface MatchRow {
@@ -173,6 +174,7 @@ export default function PickerPage({ params }: { params: Promise<{ token: string
         <span className="kicker">⚽ {data ? `${data.name}'s picks` : "loading…"}</span>
         <h1 style={{ fontSize: "clamp(30px,9vw,42px)" }}>Build your tournament</h1>
       </header>
+      <LiveStrip />
 
       <section className="panel">
         <h2>Follow your teams</h2>

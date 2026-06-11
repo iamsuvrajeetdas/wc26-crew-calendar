@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import WakaPlayer from "@/components/WakaPlayer";
+import LiveStrip from "@/components/LiveStrip";
 
 export default function InvitePage() {
   const router = useRouter();
@@ -49,7 +50,12 @@ export default function InvitePage() {
   return (
     <div className="shell">
       <WakaPlayer />
-      <header className="hero">
+      <header className="hero" style={{ position: "relative" }}>
+        <div className="balls" aria-hidden="true">
+          <i style={{ left: "8%", top: "20%" }}>⚽</i>
+          <i style={{ right: "10%", top: "8%" }}>⚽</i>
+          <i style={{ right: "22%", bottom: "4%" }}>⚽</i>
+        </div>
         <span className="kicker">⚽ World Cup 2026 · the crew calendar</span>
         <h1>
           Your World Cup,
@@ -61,6 +67,8 @@ export default function InvitePage() {
           event title, results after. Zero apps. Zero logins.
         </p>
       </header>
+
+      <LiveStrip />
 
       <div className="ticker" aria-hidden="true">
         <span>

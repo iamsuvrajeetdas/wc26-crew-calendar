@@ -23,7 +23,11 @@ body {
   margin: 0;
   color: var(--paper);
   background:
+    radial-gradient(ellipse 90% 40% at 20% -10%, rgba(255, 255, 255, 0.18), transparent 60%),
+    radial-gradient(ellipse 90% 40% at 80% -10%, rgba(255, 255, 255, 0.14), transparent 60%),
+    radial-gradient(circle at 50% 120%, rgba(255, 215, 0, 0.12), transparent 55%),
     repeating-linear-gradient(90deg, var(--pitch-deep) 0 56px, var(--pitch) 56px 112px);
+  background-attachment: fixed;
   font-family: "Archivo", ui-sans-serif, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   min-height: 100dvh;
@@ -53,8 +57,17 @@ body {
   font-weight: 900;
   font-stretch: 65%;
   text-transform: uppercase;
-  text-shadow: 0 3px 0 var(--pitch-deep), 0 6px 0 rgba(0, 0, 0, 0.25);
+  background: linear-gradient(100deg, #fff 35%, var(--gold) 48%, #fff 60%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 3px 0 var(--pitch-deep)) drop-shadow(0 6px 0 rgba(0, 0, 0, 0.25));
+  animation: foil 5s ease-in-out infinite;
 }
+@keyframes foil { 0%, 100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }
+.hero .kicker { animation: wiggle 4s ease-in-out infinite; }
+@keyframes wiggle { 0%, 86%, 100% { transform: rotate(-2deg); } 90% { transform: rotate(1.5deg) scale(1.04); } 94% { transform: rotate(-3deg); } }
 .hero p { margin: 0 auto; max-width: 36ch; font-size: 15px; opacity: 0.95; }
 
 /* ── Ticker ── */
@@ -62,8 +75,29 @@ body {
 .ticker span { display: inline-block; padding: 6px 0; animation: ticker 28s linear infinite; font-weight: 700; font-size: 14px; }
 @keyframes ticker { from { transform: translateX(15%); } to { transform: translateX(-100%); } }
 
+/* ── Live strip / countdown ── */
+.live-strip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: center;
+  margin: 14px -4px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--card-red);
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+  animation: live-pulse 1.6s ease-in-out infinite;
+}
+.live-strip.next { background: var(--ink); animation: none; border: 2px solid var(--gold); }
+.live-strip .countdown { color: var(--gold); font-size: 16px; letter-spacing: 0.04em; }
+.live-dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; animation: blink 1s steps(2, start) infinite; }
+@keyframes blink { to { visibility: hidden; } }
+@keyframes live-pulse { 0%, 100% { box-shadow: 0 4px 0 rgba(0,0,0,.3), 0 0 0 0 rgba(200,16,46,.6); } 50% { box-shadow: 0 4px 0 rgba(0,0,0,.3), 0 0 0 12px rgba(200,16,46,0); } }
+
 /* ── Cards / panels ── */
 .panel { background: var(--paper); color: var(--ink); border-radius: 14px; padding: 16px; margin: 14px 0; box-shadow: 0 6px 0 rgba(0,0,0,.28); }
+.panel:nth-of-type(odd) { transform: rotate(-0.4deg); }
+.panel:nth-of-type(even) { transform: rotate(0.4deg); }
 .panel h2 { margin: 0 0 4px; font-weight: 900; font-stretch: 70%; text-transform: uppercase; font-size: 20px; }
 .panel .sub { margin: 0 0 12px; font-size: 13px; opacity: 0.7; }
 
@@ -172,6 +206,16 @@ details.past summary { cursor: pointer; font-weight: 800; opacity: 0.7; padding:
 .step.done .n { background: var(--pitch-bright); }
 .step p { margin: 0; font-size: 15px; }
 .linkish { color: var(--pitch-deep); font-weight: 800; word-break: break-all; }
+
+/* ── Floating balls (hero ambience) ── */
+.balls { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
+.balls i { position: absolute; font-size: 22px; opacity: 0.35; animation: float 9s ease-in-out infinite; }
+.balls i:nth-child(2) { animation-delay: -3s; font-size: 16px; }
+.balls i:nth-child(3) { animation-delay: -6s; font-size: 28px; opacity: 0.22; }
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-26px) rotate(180deg); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
