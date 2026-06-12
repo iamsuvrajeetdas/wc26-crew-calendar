@@ -10,6 +10,7 @@ import { EspnSource } from "@/lib/sources/espn-source";
 import { GcalWriter, hasGoogleCreds } from "@/lib/gcal";
 import { LEASE_TTL_MS } from "@/lib/lease";
 import { fixtureRefreshDue, refreshFixturesFromFd } from "@/lib/fixtures";
+import { FLAGS } from "@/lib/flags";
 
 export const maxDuration = 60;
 
@@ -41,6 +42,12 @@ export async function GET(req: NextRequest) {
       refresh = await refreshFixturesFromFd(sb, Date.now());
       // Bracket resolved a slot -> friends' calendars rename/materialize NOW,
       // not when the match window opens (follow-team knockout auto-add).
+      // Scenario events ride the refresh cadence (cheap; no-ops until a
+      // followed team has played exactly 2 group games).
+      if (FLAGS.scenarios()) {
+        const { syncScenarios } = await import("@/lib/scenarios");
+        await syncScenarios(sb).catch(() => {});
+      }
       if (refresh && "placeholdersResolved" in refresh && (refresh.placeholdersResolved ?? 0) > 0) {
         const { fullReconcileFriend } = await import("@/lib/reconcile");
         const { data: crew } = await sb.from("friends").select("id").not("calendar_id", "is", null);

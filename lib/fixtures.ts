@@ -7,7 +7,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchFixtures, fdStatusToState } from "./adapters/fdorg";
 
-const REFRESH_EVERY_MS = 6 * 3600_000;
+const REFRESH_EVERY_MS = 3 * 3600_000;
 
 export async function fixtureRefreshDue(sb: SupabaseClient, nowMs: number): Promise<boolean> {
   const { data } = await sb
@@ -19,6 +19,16 @@ export async function fixtureRefreshDue(sb: SupabaseClient, nowMs: number): Prom
     .maybeSingle();
   if (!data) return true;
   if (nowMs - Date.parse(data.created_at) > REFRESH_EVERY_MS) return true;
+  // Fresh-final detector: a match that JUST finished means standings/bracket
+  // may have moved — refresh now, not in 3h (knockout slots resolve fast).
+  const { data: justFinal } = await sb
+    .from("matches")
+    .select("id, updated_at")
+    .eq("state", "final")
+    .gt("updated_at", new Date(nowMs - 45 * 60_000).toISOString())
+    .limit(1);
+  if ((justFinal?.length ?? 0) > 0 && nowMs - Date.parse(data.created_at) > 10 * 60_000) return true;
+
   // Stuck detector: any non-terminal match whose window is long gone forces a refresh.
   const { data: stuck } = await sb
     .from("matches")
