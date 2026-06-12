@@ -1,44 +1,52 @@
 "use client";
 
-// The crew anthem — the user's OWN audio file (public/waka.mp4), nothing else.
-// No synth, no fallback tune. Loops. Starts at the visitor's first tap
-// (browsers forbid sound before a gesture); the 🎺/🔊 button pauses/resumes
-// and the choice is remembered per device. Button hides if the file is gone.
+// The crew anthem — the user's OWN audio (public/waka.mp4), maximum-autoplay:
+//   1. On load: try AUDIBLE autoplay (Chrome grants it to returning visitors).
+//   2. Blocked? Start MUTED immediately (allowed everywhere) — the song is
+//      already running — and UNMUTE at the visitor's first touch/keypress.
+// Result: sound at page-open where the browser permits, otherwise sound at
+// literally the first interaction, already mid-song. 🎺/🔊 toggles; "off" is
+// remembered per device and skips autoplay entirely.
 
 import { useEffect, useRef, useState } from "react";
 
 const TRACK = "/waka.mp4";
 
+type Stage = "stopped" | "muted" | "audible";
+
 export default function AmbientPlayer() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [available, setAvailable] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const playingRef = useRef(false);
+  const [stage, setStage] = useState<Stage>("stopped");
+  const stageRef = useRef<Stage>("stopped");
+  const setStageBoth = (s: Stage) => {
+    stageRef.current = s;
+    setStage(s);
+  };
 
-  const start = async () => {
+  const audible = async () => {
     const a = audioRef.current;
-    if (!a || playingRef.current) return;
+    if (!a) return;
     try {
-      await a.play();
-      playingRef.current = true;
-      setPlaying(true);
+      a.muted = false;
+      if (a.paused) await a.play();
+      setStageBoth("audible");
       localStorage.setItem("music", "on");
     } catch {
-      /* gesture not accepted yet */
+      /* gesture still required */
     }
   };
 
   const stop = () => {
     audioRef.current?.pause();
-    playingRef.current = false;
-    setPlaying(false);
+    setStageBoth("stopped");
     localStorage.setItem("music", "off");
   };
 
   useEffect(() => {
     let cancelled = false;
     fetch(TRACK, { method: "HEAD" })
-      .then((r) => {
+      .then(async (r) => {
         if (cancelled || !r.ok) return;
         const a = new Audio(TRACK);
         a.loop = true;
@@ -46,16 +54,35 @@ export default function AmbientPlayer() {
         audioRef.current = a;
         setAvailable(true);
 
-        if (localStorage.getItem("music") !== "off") {
-          const kick = (ev: Event) => {
-            if ((ev.target as Element | null)?.closest?.(".ambience-btn")) return;
-            window.removeEventListener("pointerdown", kick);
-            window.removeEventListener("keydown", kick);
-            void start();
-          };
-          window.addEventListener("pointerdown", kick);
-          window.addEventListener("keydown", kick);
+        if (localStorage.getItem("music") === "off") return;
+
+        // 1) Try audible autoplay (works for returning Chrome visitors etc.)
+        try {
+          await a.play();
+          if (!cancelled) setStageBoth("audible");
+          return;
+        } catch {
+          /* blocked — expected on first visit */
         }
+
+        // 2) Muted autoplay (allowed everywhere): song runs silently NOW.
+        try {
+          a.muted = true;
+          await a.play();
+          if (!cancelled) setStageBoth("muted");
+        } catch {
+          /* even muted blocked (rare) — stay stopped until tap */
+        }
+
+        // 3) First interaction anywhere = sound on, mid-song.
+        const kick = (ev: Event) => {
+          if ((ev.target as Element | null)?.closest?.(".ambience-btn")) return;
+          window.removeEventListener("pointerdown", kick);
+          window.removeEventListener("keydown", kick);
+          void audible();
+        };
+        window.addEventListener("pointerdown", kick);
+        window.addEventListener("keydown", kick);
       })
       .catch(() => {});
     return () => {
@@ -69,13 +96,13 @@ export default function AmbientPlayer() {
 
   return (
     <button
-      className={`ambience-btn${playing ? " playing" : ""}`}
-      data-engine="file"
-      onClick={() => (playing ? stop() : start())}
-      aria-label={playing ? "Pause music" : "Play music"}
+      className={`ambience-btn${stage === "audible" ? " playing" : ""}`}
+      data-state={stage}
+      onClick={() => (stage === "audible" ? stop() : audible())}
+      aria-label={stage === "audible" ? "Pause music" : "Play music"}
       title="Crew anthem"
     >
-      {playing ? "🔊" : "🎺"}
+      {stage === "audible" ? "🔊" : "🎺"}
     </button>
   );
 }
