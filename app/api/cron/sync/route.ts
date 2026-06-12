@@ -36,9 +36,18 @@ export async function GET(req: NextRequest) {
 
     // Fixture refresh (fd.org, terminal authority): every ~6h, or immediately
     // when a match is stuck non-terminal past its window (missed ticks heal).
-    let refresh: unknown = null;
+    let refresh: { placeholdersResolved?: number } | { skipped: string } | null = null;
     if (await fixtureRefreshDue(sb, Date.now())) {
       refresh = await refreshFixturesFromFd(sb, Date.now());
+      // Bracket resolved a slot -> friends' calendars rename/materialize NOW,
+      // not when the match window opens (follow-team knockout auto-add).
+      if (refresh && "placeholdersResolved" in refresh && (refresh.placeholdersResolved ?? 0) > 0) {
+        const { fullReconcileFriend } = await import("@/lib/reconcile");
+        const { data: crew } = await sb.from("friends").select("id").not("calendar_id", "is", null);
+        for (const f of crew ?? []) {
+          await fullReconcileFriend(f.id).catch(() => {});
+        }
+      }
     }
 
     const writer = hasGoogleCreds() ? new GcalWriter() : new DryRunWriter();

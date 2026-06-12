@@ -32,7 +32,7 @@ export async function fixtureRefreshDue(sb: SupabaseClient, nowMs: number): Prom
 export async function refreshFixturesFromFd(
   sb: SupabaseClient,
   nowMs: number,
-): Promise<{ finalized: number; updated: number } | { skipped: string }> {
+): Promise<{ finalized: number; updated: number; placeholdersResolved: number } | { skipped: string }> {
   const key = process.env.FD_API_KEY;
   if (!key) return { skipped: "no FD_API_KEY" };
   const res = await fetchFixtures(key);
@@ -43,7 +43,15 @@ export async function refreshFixturesFromFd(
 
   let finalized = 0;
   let updated = 0;
+  let placeholdersResolved = 0;
   const nowIso = new Date(nowMs).toISOString();
+
+  // Which matches are placeholders BEFORE this refresh (bracket-resolution glue).
+  const { data: pre } = await sb
+    .from("matches")
+    .select("id")
+    .or("home_placeholder.eq.true,away_placeholder.eq.true");
+  const wasPlaceholder = new Set((pre ?? []).map((r) => r.id as string));
 
   for (const m of res.data!) {
     const id = String(m.id);
@@ -52,6 +60,7 @@ export async function refreshFixturesFromFd(
 
     // Kickoff changes (rescheduled) + bracket resolution (placeholder -> team).
     fields.kickoff_utc = m.utcDate;
+    if (m.homeTeam.name && wasPlaceholder.has(id)) placeholdersResolved++;
     if (m.homeTeam.name) {
       fields.home_code = m.homeTeam.tla ?? m.homeTeam.name.slice(0, 3).toUpperCase();
       fields.home_name = m.homeTeam.name;
@@ -94,6 +103,6 @@ export async function refreshFixturesFromFd(
     if (!error && (count ?? 0) > 0) updated++;
   }
 
-  await sb.from("sync_log").insert({ source: "fdorg-refresh", ok: true, detail: { finalized, updated } });
-  return { finalized, updated };
+  await sb.from("sync_log").insert({ source: "fdorg-refresh", ok: true, detail: { finalized, updated, placeholdersResolved } });
+  return { finalized, updated, placeholdersResolved };
 }
