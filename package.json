@@ -23,6 +23,7 @@
     "@types/node": "^22",
     "@types/pg": "^8.20.0",
     "@types/react": "^19",
+    "libsodium-wrappers": "^0.8.4",
     "typescript": "^5.8.0",
     "vitest": "^3.1.0"
   }
