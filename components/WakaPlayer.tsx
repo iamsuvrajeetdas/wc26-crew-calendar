@@ -1,16 +1,12 @@
 "use client";
 
-// Stadium anthem player, three engines (priority order):
-//   youtube — the OFFICIAL Waka Waka video in a small visible "crew radio"
-//             dock (legit embed: the artist gets the play). Loops.
-//   file    — public/waka.mp3 if present (bring your own anthem)
-//   synth   — built-in original chiptune riff (WebAudio), the offline fallback
+// Stadium anthem player, two invisible engines (no UI footprint):
+//   file  — public/waka.mp3 if present (bring your own anthem)
+//   synth — built-in original chiptune riff (WebAudio fallback)
 // Browsers forbid sound before a user gesture, so playback starts at the
 // visitor's FIRST tap anywhere (typing your name counts). Button toggles.
 
 import { useEffect, useRef, useState } from "react";
-
-const WAKA_YT_ID = "czWcyZRAMtk"; // Shakira — Waka Waka (official)
 
 const BPM = 112;
 const BEAT = 60 / BPM;
@@ -84,25 +80,10 @@ class SynthEngine {
   }
 }
 
-declare global {
-  interface Window {
-    YT?: {
-      Player: new (el: HTMLElement, opts: Record<string, unknown>) => {
-        playVideo: () => void;
-        pauseVideo: () => void;
-      };
-      PlayerState?: { PLAYING: number };
-    };
-    onYouTubeIframeAPIReady?: () => void;
-  }
-}
-
 export default function WakaPlayer() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const synthRef = useRef<SynthEngine | null>(null);
-  const ytRef = useRef<{ playVideo: () => void; pauseVideo: () => void } | null>(null);
-  const ytHostRef = useRef<HTMLDivElement | null>(null);
-  const [mode, setMode] = useState<"youtube" | "file" | "synth">("synth");
+  const [mode, setMode] = useState<"file" | "synth">("synth");
   const modeRef = useRef(mode);
   modeRef.current = mode;
   const [playing, setPlaying] = useState(false);
@@ -111,9 +92,7 @@ export default function WakaPlayer() {
   const start = async () => {
     if (playingRef.current) return;
     try {
-      const m = modeRef.current;
-      if (m === "youtube" && ytRef.current) ytRef.current.playVideo();
-      else if (m === "file" && audioRef.current) await audioRef.current.play();
+      if (modeRef.current === "file" && audioRef.current) await audioRef.current.play();
       else {
         if (!synthRef.current) synthRef.current = new SynthEngine();
         await synthRef.current.start();
@@ -127,15 +106,14 @@ export default function WakaPlayer() {
   };
 
   const stop = async () => {
-    if (modeRef.current === "youtube") ytRef.current?.pauseVideo();
-    else if (modeRef.current === "file") audioRef.current?.pause();
+    if (modeRef.current === "file") audioRef.current?.pause();
     else await synthRef.current?.stop();
     playingRef.current = false;
     setPlaying(false);
     localStorage.setItem("waka", "off");
   };
 
-  // Engine discovery: YouTube preferred, file next, synth always available.
+  // Engine discovery: waka.mp3 if present, else the built-in synth.
   useEffect(() => {
     let cancelled = false;
 
@@ -147,54 +125,10 @@ export default function WakaPlayer() {
           a.loop = true;
           a.volume = 0.35;
           audioRef.current = a;
-          setMode((m) => (m === "youtube" ? m : "file"));
+          setMode("file");
         }
       })
       .catch(() => {});
-
-    const initPlayer = () => {
-      if (cancelled || !window.YT?.Player || !ytHostRef.current || ytRef.current) return;
-      try {
-        ytRef.current = new window.YT.Player(ytHostRef.current, {
-          videoId: WAKA_YT_ID,
-          width: "208",
-          height: "117",
-          playerVars: {
-            playsinline: 1,
-            loop: 1,
-            playlist: WAKA_YT_ID,
-            controls: 0,
-            rel: 0,
-            modestbranding: 1,
-          },
-          events: {
-            onReady: () => {
-              if (!cancelled) setMode("youtube");
-            },
-            onError: () => {
-              ytRef.current = null; // blocked/unavailable -> synth/file fallback
-              if (!cancelled) setMode((m) => (m === "youtube" ? (audioRef.current ? "file" : "synth") : m));
-            },
-          },
-        });
-      } catch {
-        /* iframe API hiccup -> fallback engines remain */
-      }
-    };
-
-    if (window.YT?.Player) initPlayer();
-    else {
-      const prev = window.onYouTubeIframeAPIReady;
-      window.onYouTubeIframeAPIReady = () => {
-        prev?.();
-        initPlayer();
-      };
-      if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
-        const s = document.createElement("script");
-        s.src = "https://www.youtube.com/iframe_api";
-        document.head.appendChild(s);
-      }
-    }
 
     if (localStorage.getItem("waka") !== "off") {
       const kick = (ev: Event) => {
@@ -211,34 +145,25 @@ export default function WakaPlayer() {
         window.removeEventListener("keydown", kick);
         audioRef.current?.pause();
         synthRef.current?.stop();
-        ytRef.current?.pauseVideo();
       };
     }
     return () => {
       cancelled = true;
       audioRef.current?.pause();
       synthRef.current?.stop();
-      ytRef.current?.pauseVideo();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
-    <>
-      <button
-        className={`waka-btn${playing ? " playing" : ""}`}
-        data-engine={mode}
-        onClick={() => (playing ? stop() : start())}
-        aria-label={playing ? "Pause music" : "Play music"}
-        title="Stadium anthem"
-      >
-        {playing ? "🔊" : "🎺"}
-      </button>
-      {/* Crew radio dock — visible while the official video plays (embed rules) */}
-      <div className={`yt-dock${playing && mode === "youtube" ? " on" : ""}`} aria-hidden={!(playing && mode === "youtube")}>
-        <div className="yt-label">📻 crew radio</div>
-        <div ref={ytHostRef} />
-      </div>
-    </>
+    <button
+      className={`waka-btn${playing ? " playing" : ""}`}
+      data-engine={mode}
+      onClick={() => (playing ? stop() : start())}
+      aria-label={playing ? "Pause music" : "Play music"}
+      title="Stadium anthem"
+    >
+      {playing ? "🔊" : "🎺"}
+    </button>
   );
 }
