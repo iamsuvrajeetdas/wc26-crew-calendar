@@ -65,8 +65,9 @@ export default function InvitePage() {
           in your calendar
         </h1>
         <p>
-          Pick your teams &amp; matches once. Lineups land an hour before kickoff, the score lives in the
-          event title, results after. Zero apps. Zero logins.
+          Pick your teams &amp; matches once — your calendar reminds you before every kickoff, so you
+          always know which game is when and can plan your day around it. Lineups an hour before,
+          live score in the title, results after. Zero apps. Zero logins.
         </p>
       </header>
 
@@ -74,8 +75,9 @@ export default function InvitePage() {
 
       <div className="ticker" aria-hidden="true">
         <span>
-          🏟️ 104 MATCHES · 48 TEAMS · 3 COUNTRIES — LINEUPS BEFORE KICKOFF — LIVE SCORES IN YOUR CALENDAR —
-          KNOCKOUTS AUTO-FOLLOW YOUR TEAM — IT&apos;S ALL AUTOMATIC 🏟️
+          🏟️ NEVER MISS KICKOFF — PLAN YOUR DAY AROUND THE MATCHES — 104 MATCHES · 48 TEAMS · 3 COUNTRIES —
+          LINEUPS BEFORE KICKOFF — LIVE SCORES IN YOUR CALENDAR — KNOCKOUTS AUTO-FOLLOW YOUR TEAM —
+          IT&apos;S ALL AUTOMATIC 🏟️
         </span>
       </div>
 
@@ -83,13 +85,13 @@ export default function InvitePage() {
         <h2>What your calendar does</h2>
         <p className="sub">Subscribe once. Then it just… happens.</p>
         <div className="feature-grid">
+          <div className="feature"><span>⏰</span><b>Never miss kickoff</b><br />A reminder before every match you picked — plan your day around the games</div>
           <div className="feature"><span>📋</span><b>Lineups, 1h before kickoff</b><br />Starting XI + formation appear inside the event</div>
           <div className="feature"><span>🔴</span><b>Live score in the title</b><br />Your calendar becomes a scoreboard during play</div>
           <div className="feature"><span>⚽</span><b>Goal alerts</b><br />A goal pops a notification on your lockscreen</div>
           <div className="feature"><span>🎨</span><b>Colors = status</b><br />🟡 lineups in · 🔴 live · ⚫ full time</div>
           <div className="feature"><span>🏁</span><b>Result + highlights</b><br />Score, scorers and a highlights link at FT</div>
           <div className="feature"><span>🔮</span><b>Knockouts follow your team</b><br />Bracket resolves → matches appear by themselves</div>
-          <div className="feature"><span>🕗</span><b>Your timezone, always</b><br />Kickoff in IST inside every event</div>
           <div className="feature"><span>📣</span><b>Crew broadcasts</b><br />Watch-party calls straight to your calendar</div>
         </div>
       </section>

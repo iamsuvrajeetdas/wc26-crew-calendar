@@ -4,10 +4,10 @@ import "./globals.css";
 // OG card is the true first screen (Design F1) — friends meet this in the group chat.
 export const metadata: Metadata = {
   title: "Your World Cup, in your calendar",
-  description: "Pick matches, get kickoff alerts, lineups an hour before. From your crew.",
+  description: "Kickoff reminders for the matches you pick — know which game is when, plan your day around it. Lineups an hour before, live scores in your calendar.",
   openGraph: {
     title: "Your World Cup, in your calendar",
-    description: "Pick your matches, get kickoff alerts, lineups an hour before kickoff.",
+    description: "Kickoff reminders for your matches. Lineups an hour before, live scores in the event title.",
     images: ["/og.png"],
   },
 };
