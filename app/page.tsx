@@ -80,6 +80,21 @@ export default function InvitePage() {
       </div>
 
       <section className="panel">
+        <h2>What your calendar does</h2>
+        <p className="sub">Subscribe once. Then it just… happens.</p>
+        <div className="feature-grid">
+          <div className="feature"><span>📋</span><b>Lineups, 1h before kickoff</b><br />Starting XI + formation appear inside the event</div>
+          <div className="feature"><span>🔴</span><b>Live score in the title</b><br />Your calendar becomes a scoreboard during play</div>
+          <div className="feature"><span>⚽</span><b>Goal alerts</b><br />A goal pops a notification on your lockscreen</div>
+          <div className="feature"><span>🎨</span><b>Colors = status</b><br />🟡 lineups in · 🔴 live · ⚫ full time</div>
+          <div className="feature"><span>🏁</span><b>Result + highlights</b><br />Score, scorers and a highlights link at FT</div>
+          <div className="feature"><span>🔮</span><b>Knockouts follow your team</b><br />Bracket resolves → matches appear by themselves</div>
+          <div className="feature"><span>🕗</span><b>Your timezone, always</b><br />Kickoff in IST inside every event</div>
+          <div className="feature"><span>📣</span><b>Crew broadcasts</b><br />Watch-party calls straight to your calendar</div>
+        </div>
+      </section>
+
+      <section className="panel">
         <h2>Type your name, kick off</h2>
         <p className="sub">That&apos;s the whole sign-up. Your name = your spot in the crew.</p>
         <div style={{ display: "flex", gap: 10 }}>

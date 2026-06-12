@@ -82,21 +82,24 @@ export async function POST(req: NextRequest) {
       const writer = new GcalWriter();
       const startMs = Date.now() + 2 * 60_000;
       let sent = 0;
+      let lastError: string | null = null;
       for (const f of crew ?? []) {
-        await writer
-          .ensure(f.calendar_id!, null, {
+        try {
+          await writer.ensure(f.calendar_id!, null, {
             title: `📣 ${text}`,
             description: "From the WC26 crew calendar gaffer.",
             startUtc: new Date(startMs).toISOString(),
             endUtc: new Date(startMs + 25 * 60_000).toISOString(),
             matchId: `broadcast:${startMs}`,
             colorId: "4",
-          })
-          .then(() => sent++)
-          .catch(() => {});
+          });
+          sent++;
+        } catch (err) {
+          lastError = String((err as Error)?.message ?? err).slice(0, 200);
+        }
       }
       await sb2.from("sync_log").insert({ source: "claim", ok: true, detail: { broadcast: text, sent } });
-      return NextResponse.json({ ok: true, sent, firesAt: new Date(startMs).toISOString() });
+      return NextResponse.json({ ok: sent > 0, sent, firesAt: new Date(startMs).toISOString(), ...(lastError ? { lastError } : {}) });
     }
 
     if (action !== "remove" || typeof friendId !== "string") {
