@@ -61,4 +61,14 @@ export class GcalWriter implements CalendarWriter {
     const created = await withBackoff(() => this.cal.events.insert({ calendarId, requestBody }));
     return created.data.id!;
   }
+
+  /** Delete an event (deselected pick). 404/410 are success — already gone. */
+  async remove(calendarId: string, eventId: string): Promise<void> {
+    try {
+      await withBackoff(() => this.cal.events.delete({ calendarId, eventId }));
+    } catch (e: unknown) {
+      const code = (e as { code?: number; response?: { status?: number } })?.code ?? (e as { response?: { status?: number } })?.response?.status;
+      if (code !== 404 && code !== 410) throw e;
+    }
+  }
 }

@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/db";
 import { friendByToken } from "@/lib/friends";
 import { ensureFriendCalendar } from "@/lib/calendar";
+import { fullReconcileFriend } from "@/lib/reconcile";
 
 export async function GET(req: NextRequest) {
   try {
@@ -14,7 +15,11 @@ export async function GET(req: NextRequest) {
 
     // Backfill: friends who claimed before Google creds existed get their
     // calendar created on the next done-page visit (idempotent, fire-and-forget).
-    if (!friend.calendar_id) ensureFriendCalendar(friend.id, friend.display_name).catch(() => {});
+    if (!friend.calendar_id) {
+      ensureFriendCalendar(friend.id, friend.display_name)
+        .then((id) => (id ? fullReconcileFriend(friend.id) : null))
+        .catch(() => {});
+    }
 
     const sb = supabase();
     const [{ data: picks }, { data: follows }] = await Promise.all([

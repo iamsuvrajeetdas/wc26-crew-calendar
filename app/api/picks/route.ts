@@ -4,6 +4,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/db";
 import { friendByToken } from "@/lib/friends";
+import { fullReconcileFriend } from "@/lib/reconcile";
+import { ensureFriendCalendar } from "@/lib/calendar";
 
 export async function POST(req: NextRequest) {
   try {
@@ -51,7 +53,18 @@ export async function POST(req: NextRequest) {
       .limit(1)
       .maybeSingle();
 
-    await sb.from("sync_log").insert({ source: "picks", ok: true, detail: { friend: friend.id, picks: picks.length, follows: follows.length } });
+    // Make it real, right now: ensure the calendar exists, then write every
+    // picked/followed match into it before responding (the picker shows
+    // "Building your calendar…" during exactly this).
+    let reconcile: unknown = null;
+    try {
+      await ensureFriendCalendar(friend.id, friend.display_name);
+      reconcile = await fullReconcileFriend(friend.id);
+    } catch (err) {
+      reconcile = { skipped: String(err).slice(0, 120) };
+    }
+
+    await sb.from("sync_log").insert({ source: "picks", ok: true, detail: { friend: friend.id, picks: picks.length, follows: follows.length, reconcile } });
     return NextResponse.json({
       ok: true,
       counts: { picks: picks.length, follows: follows.length },
