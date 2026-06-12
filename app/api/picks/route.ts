@@ -65,10 +65,12 @@ export async function POST(req: NextRequest) {
     }
 
     await sb.from("sync_log").insert({ source: "picks", ok: true, detail: { friend: friend.id, picks: picks.length, follows: follows.length, reconcile } });
+    // Re-check after provisioning — friend.calendar_id was read pre-ensure.
+    const { data: fresh } = await sb.from("friends").select("calendar_id").eq("id", friend.id).single();
     return NextResponse.json({
       ok: true,
       counts: { picks: picks.length, follows: follows.length },
-      calendarReady: Boolean(friend.calendar_id),
+      calendarReady: Boolean(fresh?.calendar_id),
       nextPick: next ?? null,
     });
   } catch (e) {
