@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderAlertTitle, renderDescription, renderHash, renderLineup, renderTitle, sanitize } from "./render";
+import { eventColorId, renderAlertTitle, renderDescription, renderHash, renderLineup, renderTitle, sanitize } from "./render";
 import type { Match } from "./types";
 
 const base: Match = {
@@ -150,11 +150,11 @@ describe("renderDescription (frozen section order)", () => {
       statusLine: "Full time",
       updatedAtVenueLocal: "19:42 CT",
     });
-    expect(out).toContain("Full time: ARG 2-0 FRA");
-    expect(out).toContain("Goals: Álvarez 23', Messi 67'");
+    expect(out).toContain("🏁 FULL TIME: ARG 2-0 FRA");
+    expect(out).toContain("🥅 Goals: Álvarez 23', Messi 67'");
     expect(out).toContain("youtube.com/results");
-    expect(out.endsWith("Updated as of 19:42 CT")).toBe(true);
-    expect(out).toContain("Estadio Azteca · Mexico City");
+    expect(out.endsWith("🕐 Updated as of 19:42 CT")).toBe(true);
+    expect(out).toContain("📍 Estadio Azteca · Mexico City");
   });
   it("live footer uses match clock, not wall time (Design F18)", () => {
     const out = renderDescription({
@@ -162,7 +162,7 @@ describe("renderDescription (frozen section order)", () => {
       statusLine: "LIVE",
       updatedAtVenueLocal: "19:42 CT",
     });
-    expect(out.endsWith("Updated as of 78'")).toBe(true);
+    expect(out.endsWith("🕐 Updated as of 78'")).toBe(true);
   });
 });
 
@@ -178,5 +178,24 @@ describe("renderHash", () => {
     const a = renderHash("t", "d");
     expect(renderHash("t", "d")).toBe(a);
     expect(renderHash("t", "d2")).not.toBe(a);
+  });
+});
+
+describe("eventColorId (template v2 palette)", () => {
+  it("live states are Tomato, lineups Banana, final Graphite", () => {
+    expect(eventColorId({ ...base, state: "live" })).toBe("11");
+    expect(eventColorId({ ...base, state: "extra_time" })).toBe("11");
+    expect(eventColorId({ ...base, state: "penalties" })).toBe("11");
+    expect(eventColorId({ ...base, state: "lineups" })).toBe("5");
+    expect(eventColorId({ ...base, state: "final" })).toBe("8");
+    expect(eventColorId({ ...base, state: "postponed" })).toBe("6");
+  });
+  it("scheduled: group Basil, knockout Blueberry, THE FINAL Flamingo", () => {
+    expect(eventColorId(base)).toBe("10");
+    expect(eventColorId({ ...base, stage: "R32", group: null })).toBe("9");
+    expect(eventColorId({ ...base, stage: "FINAL", group: null })).toBe("4");
+  });
+  it("color participates in the hash (color change = patch)", () => {
+    expect(renderHash("t", "d", "10")).not.toBe(renderHash("t", "d", "11"));
   });
 });

@@ -3,7 +3,7 @@
 // not when the match window opens. Also deletes events for deselected picks.
 // The minute-tick engine keeps in-window events fresh afterwards.
 
-import { renderDescription, renderHash, renderTitle } from "./render";
+import { eventColorId, renderDescription, renderHash, renderTitle } from "./render";
 import { describeStatus } from "./engine";
 import { GcalWriter, hasGoogleCreds } from "./gcal";
 import { rowToMatch, supabase } from "./db";
@@ -55,7 +55,8 @@ export async function fullReconcileFriend(
     const m = rowToMatch(row);
     const title = renderTitle(m);
     const description = renderDescription({ match: m, statusLine: describeStatus(m) });
-    const hash = renderHash(title, description);
+    const colorId = eventColorId(m);
+    const hash = renderHash(title, description, colorId);
     const existing = byMatch.get(m.id);
     if (existing?.google_event_id && existing.last_synced_hash === hash) continue;
 
@@ -65,6 +66,7 @@ export async function fullReconcileFriend(
       startUtc: m.kickoffUtc,
       endUtc: new Date(Date.parse(m.kickoffUtc) + 105 * 60_000).toISOString(),
       matchId: m.id,
+      colorId,
     });
     await sb.from("event_mappings").upsert({
       match_id: m.id,

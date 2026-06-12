@@ -8,7 +8,7 @@
 
 import { applyTransition } from "./state-machine";
 import { isFresher } from "./lease";
-import { renderDescription, renderHash, renderTitle } from "./render";
+import { eventColorId, renderDescription, renderHash, renderTitle } from "./render";
 import { isIdle, isInLineupPollWindow, isInWindow } from "./window";
 import type { Match, MatchState } from "./types";
 
@@ -50,6 +50,7 @@ export interface DesiredEvent {
   startUtc: string;
   endUtc: string;
   matchId: string;
+  colorId?: string;
 }
 
 export interface CalendarWriter {
@@ -73,18 +74,18 @@ export function describeStatus(m: Match): string {
     case "scheduled":
     case "lineups":
       return m.home.placeholder || m.away.placeholder
-        ? "Teams decided when the bracket resolves"
-        : "Upcoming";
+        ? "🔮 Teams decided when the bracket resolves"
+        : "🗓️ Upcoming";
     case "live":
     case "extra_time":
     case "penalties":
-      return "LIVE";
+      return "🔴 LIVE";
     case "final":
-      return "Full time";
+      return "🏁 Full time";
     case "postponed":
-      return "Postponed — new time will sync automatically";
+      return "⏸️ Postponed — new time will sync automatically";
     case "abandoned":
-      return "Abandoned";
+      return "⚠️ Abandoned";
   }
 }
 
@@ -144,7 +145,8 @@ export async function runTick(
       statusLine: describeStatus(next),
       updatedAtVenueLocal: venueLocalLabel(next),
     });
-    const hash = renderHash(title, description);
+    const colorId = eventColorId(next);
+    const hash = renderHash(title, description, colorId);
     const kickoff = Date.parse(next.kickoffUtc);
     const desired: DesiredEvent = {
       title,
@@ -152,6 +154,7 @@ export async function runTick(
       startUtc: next.kickoffUtc,
       endUtc: new Date(kickoff + 105 * 60_000).toISOString(),
       matchId: next.id,
+      colorId,
     };
 
     const targets = await storage.targetsFor(next.id, next.home.code, next.away.code);

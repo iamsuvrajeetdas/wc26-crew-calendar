@@ -44,6 +44,7 @@ export class GcalWriter implements CalendarWriter {
       start: { dateTime: e.startUtc },
       end: { dateTime: e.endUtc },
       extendedProperties: { private: { matchId: e.matchId } },
+      ...(e.colorId ? { colorId: e.colorId } : {}),
     };
 
     if (googleEventId) {
