@@ -9,6 +9,7 @@ import { SupabaseStorage, supabase } from "@/lib/db";
 import { EspnSource } from "@/lib/sources/espn-source";
 import { GcalWriter, hasGoogleCreds } from "@/lib/gcal";
 import { LEASE_TTL_MS } from "@/lib/lease";
+import { fixtureRefreshDue, refreshFixturesFromFd } from "@/lib/fixtures";
 
 export const maxDuration = 60;
 
@@ -33,6 +34,13 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ ok: true, skipped: "lease held" });
     }
 
+    // Fixture refresh (fd.org, terminal authority): every ~6h, or immediately
+    // when a match is stuck non-terminal past its window (missed ticks heal).
+    let refresh: unknown = null;
+    if (await fixtureRefreshDue(sb, Date.now())) {
+      refresh = await refreshFixturesFromFd(sb, Date.now());
+    }
+
     const writer = hasGoogleCreds() ? new GcalWriter() : new DryRunWriter();
     const result = await runTick({
       storage: new SupabaseStorage(sb),
@@ -42,7 +50,7 @@ export async function GET(req: NextRequest) {
     });
 
     const dry = writer instanceof DryRunWriter ? { dryRun: true, intended: writer.calls.length } : {};
-    return NextResponse.json({ ok: true, ...result, ...dry });
+    return NextResponse.json({ ok: true, ...result, ...dry, ...(refresh ? { refresh } : {}) });
   } catch (e) {
     // Non-200 is load-bearing: cron-job.org alerts on failures.
     return NextResponse.json({ ok: false, error: String(e).slice(0, 300) }, { status: 500 });
