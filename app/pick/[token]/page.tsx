@@ -6,6 +6,7 @@
 // client-side. 44px+ targets. Sticky bottom bar.
 
 import { use, useEffect, useMemo, useState } from "react";
+import AmbientPlayer from "@/components/AmbientPlayer";
 import { useRouter } from "next/navigation";
 import LiveStrip from "@/components/LiveStrip";
 import { flagFor } from "@/lib/flags-emoji";
@@ -129,6 +130,7 @@ export default function PickerPage({ params }: { params: Promise<{ token: string
   if (error && !data) {
     return (
       <div className="shell">
+      <AmbientPlayer />
         <div className="panel">
           <h2>Hmm.</h2>
           <p>{error}</p>

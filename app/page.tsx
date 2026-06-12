@@ -5,6 +5,7 @@
 // 409 state. Cap handled server-side.
 
 import { useEffect, useState } from "react";
+import AmbientPlayer from "@/components/AmbientPlayer";
 import { useRouter } from "next/navigation";
 import PitchRun from "@/components/PitchRun";
 import LiveStrip from "@/components/LiveStrip";
@@ -49,6 +50,7 @@ export default function InvitePage() {
 
   return (
     <div className="shell">
+      <AmbientPlayer />
       <PitchRun />
       <header className="hero" style={{ position: "relative" }}>
         <div className="balls" aria-hidden="true">
