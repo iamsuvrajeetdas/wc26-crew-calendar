@@ -7,6 +7,7 @@
 
 import { use, useEffect, useMemo, useState } from "react";
 import WakaPlayer from "@/components/WakaPlayer";
+import PitchRun from "@/components/PitchRun";
 
 type Device = "google-app" | "ios" | "android";
 
@@ -83,6 +84,7 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
   return (
     <div className="shell">
       <WakaPlayer />
+      <PitchRun />
       <header className="hero" style={{ paddingBottom: 0 }}>
         <span className="kicker">🎉 {data ? `${data.name} — picks locked` : "saving…"}</span>
         <h1 style={{ fontSize: "clamp(30px,9vw,42px)" }}>One last tap</h1>

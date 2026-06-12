@@ -1,0 +1,124 @@
+"use client";
+
+// Admin dashboard — verdict first (Design F4), then sources, quota, crew.
+// Access: /admin?t=<ADMIN_TOKEN>. Phone-glance friendly.
+
+import { useCallback, useEffect, useState } from "react";
+
+interface AdminData {
+  verdict: "OK" | "DEGRADED" | "DOWN" | "COLD";
+  failing: string | null;
+  tickAgeS: number | null;
+  sources: { source: string; at: string | null; ok: boolean | null }[];
+  quota: { writes: number; budget: number | null };
+  crew: { id: string; name: string; claimed: boolean; calendarReady: boolean; events: number }[];
+}
+
+const VERDICT_BG: Record<string, string> = {
+  OK: "var(--pitch-bright)",
+  DEGRADED: "#e6a700",
+  DOWN: "var(--card-red)",
+  COLD: "#666",
+};
+
+function ago(at: string | null): string {
+  if (!at) return "never";
+  const s = Math.round((Date.now() - Date.parse(at)) / 1000);
+  if (s < 90) return `${s}s ago`;
+  if (s < 5400) return `${Math.round(s / 60)}m ago`;
+  return `${Math.round(s / 3600)}h ago`;
+}
+
+export default function AdminPage() {
+  const [data, setData] = useState<AdminData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [token, setToken] = useState("");
+
+  const load = useCallback((t: string) => {
+    fetch(`/api/admin?t=${encodeURIComponent(t)}`)
+      .then(async (r) => {
+        if (!r.ok) throw new Error(r.status === 401 ? "Wrong admin token." : "Load failed.");
+        return r.json();
+      })
+      .then(setData)
+      .catch((e) => setError(e.message));
+  }, []);
+
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("t") ?? "";
+    setToken(t);
+    if (t) {
+      load(t);
+      const i = setInterval(() => load(t), 30_000);
+      return () => clearInterval(i);
+    }
+  }, [load]);
+
+  const remove = async (friendId: string, name: string) => {
+    if (!confirm(`Evict "${name}"? Their calendar and events are deleted.`)) return;
+    await fetch(`/api/admin?t=${encodeURIComponent(token)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "remove", friendId }),
+    });
+    load(token);
+  };
+
+  if (error)
+    return (
+      <div className="shell">
+        <div className="panel"><h2>Admin</h2><p>{error}</p></div>
+      </div>
+    );
+  if (!data)
+    return (
+      <div className="shell">
+        <div className="panel"><h2>Admin</h2><p className="sub">Loading… (needs ?t=ADMIN_TOKEN)</p></div>
+      </div>
+    );
+
+  return (
+    <div className="shell">
+      <div
+        className="panel"
+        style={{ background: VERDICT_BG[data.verdict], color: "#fff", textAlign: "center" }}
+      >
+        <h2 style={{ fontSize: 34, margin: 0 }}>{data.verdict}</h2>
+        <p style={{ margin: "4px 0 0", fontWeight: 700 }}>
+          {data.failing ? `failing: ${data.failing}` : `last tick ${data.tickAgeS}s ago`} · writes today{" "}
+          {data.quota.writes}/{data.quota.budget ?? "—"}
+        </p>
+      </div>
+
+      <section className="panel">
+        <h2>Sources</h2>
+        {data.sources.map((s) => (
+          <p key={s.source} style={{ display: "flex", justifyContent: "space-between", margin: "6px 0" }}>
+            <b>{s.source}</b>
+            <span>
+              {s.ok === false ? "⚠️ " : ""}
+              {ago(s.at)}
+            </span>
+          </p>
+        ))}
+      </section>
+
+      <section className="panel">
+        <h2>Crew ({data.crew.length}/25)</h2>
+        {data.crew.map((f) => (
+          <p key={f.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "6px 0" }}>
+            <span>
+              <b>{f.name}</b>{" "}
+              <span style={{ opacity: 0.6, fontSize: 13 }}>
+                {f.calendarReady ? "📅" : "⏳"} {f.events} events
+              </span>
+            </span>
+            <button className="chip" style={{ minHeight: 34, fontSize: 12 }} onClick={() => remove(f.id, f.name)}>
+              evict
+            </button>
+          </p>
+        ))}
+      </section>
+    </div>
+  );
+}
