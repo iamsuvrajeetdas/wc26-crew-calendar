@@ -106,10 +106,12 @@ export async function runTick(
     rejectedTransitions: 0,
   };
 
-  // Idle fast-exit (Eng E2): <100ms when nothing is in window.
+  // Idle fast-exit (Eng E2): cheap when nothing is in window. Still logs a
+  // heartbeat — otherwise the dead-man can't tell idle-healthy from dead.
   const kickoffs = await storage.allKickoffs();
   if (isIdle(now(), kickoffs)) {
     result.idle = true;
+    await storage.log({ kind: "tick", idle: true });
     return result;
   }
 
