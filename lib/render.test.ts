@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventColorId, renderAlertTitle, renderDescription, renderHash, renderLineup, renderTitle, sanitize } from "./render";
+import { eventColorId, renderAlertTitle, renderDescription, renderHash, renderLineup, renderTitle, sanitize, slotLabel } from "./render";
 import type { Match } from "./types";
 
 const base: Match = {
@@ -35,7 +35,7 @@ describe("renderTitle (frozen)", () => {
         home: { code: "1A", name: "Winner Group A", placeholder: true },
         away: { code: "2B", name: "Runner-up Group B", placeholder: true },
       }),
-    ).toBe("⚽ 1A vs 2B · R32");
+    ).toBe("⚽ Group A winner vs Group B 2nd · R32");
   });
   it("lineups out", () => {
     expect(renderTitle({ ...base, state: "lineups" })).toBe("⚽ ARG vs FRA · lineups out");
@@ -197,5 +197,39 @@ describe("eventColorId (template v2 palette)", () => {
   });
   it("color participates in the hash (color change = patch)", () => {
     expect(renderHash("t", "d", "10")).not.toBe(renderHash("t", "d", "11"));
+  });
+});
+
+describe("slotLabel (knockout decoding, real 2026 vocabulary)", () => {
+  it("decodes every observed code", () => {
+    expect(slotLabel("1A")).toBe("Group A winner");
+    expect(slotLabel("2B")).toBe("Group B 2nd");
+    expect(slotLabel("3RD")).toBe("best 3rd");
+    expect(slotLabel("RD32")).toBe("R32 winner");
+    expect(slotLabel("RD16 W1")).toBe("R16 winner");
+    expect(slotLabel("QFW1")).toBe("QF winner");
+    expect(slotLabel("QW4")).toBe("QF winner"); // ESPN typo in the wild
+    expect(slotLabel("SF L1")).toBe("SF loser");
+    expect(slotLabel("SFW2")).toBe("SF winner");
+    expect(slotLabel("BRA")).toBe("BRA"); // real teams pass through
+  });
+  it("long labels for descriptions", () => {
+    expect(slotLabel("1L", true)).toBe("the winner of Group L");
+    expect(slotLabel("3RD", true)).toBe("one of the best third-placed teams");
+  });
+  it("THE FINAL gets the trophy title", () => {
+    const final = {
+      ...base, stage: "FINAL", group: null,
+      home: { code: "SFW1", name: "SFW1", placeholder: true },
+      away: { code: "SFW2", name: "SFW2", placeholder: true },
+    };
+    expect(renderTitle(final)).toBe("🏆 World Cup FINAL · SF winner vs SF winner");
+  });
+  it("placeholder description explains who plays", () => {
+    const out = renderDescription({
+      match: { ...base, stage: "R32", group: null, home: { code: "1E", name: "1E", placeholder: true }, away: { code: "3RD", name: "3RD", placeholder: true } },
+      statusLine: "🔮 Teams decided when the bracket resolves",
+    });
+    expect(out).toContain("🔮 Who plays here: the winner of Group E vs one of the best third-placed teams");
   });
 });

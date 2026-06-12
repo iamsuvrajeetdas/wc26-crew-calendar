@@ -43,12 +43,41 @@ function stageLabel(m: Match): string {
   return map[m.stage] ?? m.stage;
 }
 
+
+// ── Knockout slot decoding (codes come from ESPN abbreviations) ───────────
+// Fans don't speak bracket: "1A" means nothing. Decode to human labels for
+// titles (compact) and descriptions (long). Vocabulary observed in the real
+// 2026 feed: 1A/2B, 3RD, RD32, "RD16 W1", QFW1/"QW4", "SF L1", SFW1.
+
+export function slotLabel(code: string, long = false): string {
+  const c = code.trim().toUpperCase();
+  let m = c.match(/^([12])([A-L])$/);
+  if (m) {
+    const grp = m[2];
+    if (m[1] === "1") return long ? `the winner of Group ${grp}` : `Group ${grp} winner`;
+    return long ? `the runner-up of Group ${grp}` : `Group ${grp} 2nd`;
+  }
+  if (c === "3RD") return long ? "one of the best third-placed teams" : "best 3rd";
+  if (c === "RD32") return long ? "a Round-of-32 winner" : "R32 winner";
+  if (/^RD16\s*W?\d*$/.test(c)) return long ? "a Round-of-16 winner" : "R16 winner";
+  if (/^Q[F]?W\d+$/.test(c)) return long ? "a quarter-final winner" : "QF winner";
+  if (/^SF\s*L\d+$/.test(c)) return long ? "a losing semi-finalist" : "SF loser";
+  if (/^SFW\d+$/.test(c)) return long ? "a semi-final winner" : "SF winner";
+  return code; // real team code (BRA) or unknown — pass through
+}
+
 /** Event title — one renderer per MatchState. ⚽ prefix on EVERY state (month-view scannability). */
 export function renderTitle(m: Match): string {
   const h = sanitize(m.home.code);
   const a = sanitize(m.away.code);
   switch (m.state) {
     case "scheduled":
+      if (m.home.placeholder || m.away.placeholder) {
+        const hh = m.home.placeholder ? slotLabel(h) : h;
+        const aa = m.away.placeholder ? slotLabel(a) : a;
+        if (m.stage === "FINAL") return `🏆 World Cup FINAL · ${hh} vs ${aa}`;
+        return `⚽ ${hh} vs ${aa} · ${stageLabel(m)}`;
+      }
       return `⚽ ${h} vs ${a} · ${stageLabel(m)}`;
     case "lineups":
       return `⚽ ${h} vs ${a} · lineups out`;
@@ -122,6 +151,16 @@ export function renderDescription(d: DescriptionInput): string {
 
   if (d.kickoffLocal && (m.state === "scheduled" || m.state === "lineups")) {
     parts.push("🕗 Kickoff: " + d.kickoffLocal);
+  }
+
+  if (m.home.placeholder || m.away.placeholder) {
+    parts.push(
+      "🔮 Who plays here: " +
+        slotLabel(m.home.code, true) +
+        " vs " +
+        slotLabel(m.away.code, true) +
+        ". Team names appear automatically once the bracket decides — nothing to do.",
+    );
   }
 
   if (m.venue) parts.push("📍 " + sanitize(m.venue) + (m.city ? " · " + sanitize(m.city) : ""));
