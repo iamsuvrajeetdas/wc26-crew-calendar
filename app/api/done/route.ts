@@ -30,13 +30,14 @@ export async function GET(req: NextRequest) {
     const codes = (follows ?? []).map((f) => f.team_code);
 
     const ors = [
+      "stage.neq.GROUP",
       pickIds.length ? `id.in.(${pickIds.join(",")})` : null,
       codes.length ? `home_code.in.(${codes.join(",")})` : null,
       codes.length ? `away_code.in.(${codes.join(",")})` : null,
     ].filter(Boolean);
 
     let nextPick = null;
-    if (ors.length) {
+    {
       const { data } = await sb
         .from("matches")
         .select("home_code, away_code, kickoff_utc")

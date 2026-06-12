@@ -223,8 +223,8 @@ export default function PickerPage({ params }: { params: Promise<{ token: string
       <section className="panel">
         <h2>Knockout bracket</h2>
         <p className="sub">
-          Teams TBD — pick a slot and the event renames itself when the bracket resolves. (Following a team
-          covers their knockout run automatically.)
+          Already yours — every knockout match is added to your calendar automatically, and events rename
+          themselves as the bracket fills in. Nothing to pick here. 🎁
         </p>
         {knockouts.map(renderRow)}
       </section>

@@ -29,15 +29,16 @@ export async function fullReconcileFriend(
   const pickIds = (picks ?? []).map((p) => p.match_id);
   const codes = (follows ?? []).map((f) => f.team_code);
 
+  // Knockout matches are auto-added for EVERYONE (user decision 2026-06-12);
+  // picks/follows extend that with group-stage choices.
   const ors = [
+    "stage.neq.GROUP",
     pickIds.length ? `id.in.(${pickIds.join(",")})` : null,
     codes.length ? `home_code.in.(${codes.join(",")})` : null,
     codes.length ? `away_code.in.(${codes.join(",")})` : null,
   ].filter(Boolean);
 
-  const desired = ors.length
-    ? ((await sb.from("matches").select("*").or(ors.join(","))).data ?? [])
-    : [];
+  const desired = (await sb.from("matches").select("*").or(ors.join(","))).data ?? [];
   const desiredIds = new Set(desired.map((r) => r.id as string));
 
   const { data: mappings } = await sb

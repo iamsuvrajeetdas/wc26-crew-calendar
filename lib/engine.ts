@@ -33,8 +33,8 @@ export interface Storage {
   /** All kickoffs (for the idle fast-exit). */
   allKickoffs(): Promise<string[]>;
   saveMatch(m: Match): Promise<void>;
-  /** Friends that picked this match or follow either team. */
-  targetsFor(matchId: string, homeCode: string, awayCode: string): Promise<FriendTarget[]>;
+  /** Friends that picked this match or follow either team; knockout matches target ALL friends. */
+  targetsFor(matchId: string, homeCode: string, awayCode: string, stage: string): Promise<FriendTarget[]>;
   mapping(matchId: string, friendId: string): Promise<MappingRow>;
   saveMapping(matchId: string, friendId: string, row: MappingRow): Promise<void>;
   addWrites(n: number, nowMs: number): Promise<void>;
@@ -189,7 +189,7 @@ export async function runTick(
       };
     }
 
-    const targets = await storage.targetsFor(next.id, next.home.code, next.away.code);
+    const targets = await storage.targetsFor(next.id, next.home.code, next.away.code, next.stage);
     for (const target of targets) {
       const mapping = await storage.mapping(next.id, target.friendId);
       if (mapping.lastSyncedHash === hash && mapping.googleEventId) {

@@ -91,7 +91,7 @@ export default function InvitePage() {
           <div className="feature"><span>⚽</span><b>Goal alerts</b><br />A goal pops a notification on your lockscreen</div>
           <div className="feature"><span>🎨</span><b>Colors = status</b><br />🟡 lineups in · 🔴 live · ⚫ full time</div>
           <div className="feature"><span>🏁</span><b>Result + highlights</b><br />Score, scorers and a highlights link at FT</div>
-          <div className="feature"><span>🔮</span><b>Knockouts follow your team</b><br />Bracket resolves → matches appear by themselves</div>
+          <div className="feature"><span>🔮</span><b>All knockouts included</b><br />Every knockout match auto-added; names fill in as the bracket resolves</div>
           <div className="feature"><span>📣</span><b>Crew broadcasts</b><br />Watch-party calls straight to your calendar</div>
         </div>
       </section>

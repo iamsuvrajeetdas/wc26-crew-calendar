@@ -32,6 +32,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ token: stri
     .select("*")
     .or(
       [
+        "stage.neq.GROUP",
         pickIds.length ? `id.in.(${pickIds.join(",")})` : null,
         codes.length ? `home_code.in.(${codes.join(",")})` : null,
         codes.length ? `away_code.in.(${codes.join(",")})` : null,

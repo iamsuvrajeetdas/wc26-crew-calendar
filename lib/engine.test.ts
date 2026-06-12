@@ -21,7 +21,7 @@ class FakeStorage implements Storage {
   async saveMatch(m: Match): Promise<void> {
     this.saved.push(m);
   }
-  async targetsFor(): Promise<FriendTarget[]> {
+  async targetsFor(_m?: string, _h?: string, _a?: string, _s?: string): Promise<FriendTarget[]> {
     return this.targets;
   }
   async mapping(matchId: string, friendId: string): Promise<MappingRow> {

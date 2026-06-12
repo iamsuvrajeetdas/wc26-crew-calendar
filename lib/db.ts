@@ -72,7 +72,13 @@ export class SupabaseStorage implements Storage {
     if (error) throw new Error(`saveMatch: ${error.message}`);
   }
 
-  async targetsFor(matchId: string, homeCode: string, awayCode: string): Promise<FriendTarget[]> {
+  async targetsFor(matchId: string, homeCode: string, awayCode: string, stage: string): Promise<FriendTarget[]> {
+    // Knockout matches are everyone's matches (auto-added).
+    if (stage !== "GROUP") {
+      const { data, error } = await this.sb.from("friends").select("id, calendar_id").not("calendar_id", "is", null);
+      if (error) throw new Error(`targetsFor all: ${error.message}`);
+      return (data ?? []).map((f) => ({ friendId: f.id, calendarId: f.calendar_id! }));
+    }
     const [picks, follows] = await Promise.all([
       this.sb.from("picks").select("friend_id, friends!inner(id, calendar_id)").eq("match_id", matchId),
       this.sb.from("follows").select("friend_id, friends!inner(id, calendar_id)").in("team_code", [homeCode, awayCode]),
