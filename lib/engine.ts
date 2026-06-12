@@ -10,6 +10,8 @@ import { applyTransition } from "./state-machine";
 import { isFresher } from "./lease";
 import { eventColorId, renderDescription, renderHash, renderTitle } from "./render";
 import { isIdle, isInLineupPollWindow, isInWindow } from "./window";
+import { kickoffLocal } from "./crewtz";
+import { renderAlertTitle } from "./render";
 import type { Match, MatchState } from "./types";
 
 // ── Ports ────────────────────────────────────────────────────────────────
@@ -143,6 +145,7 @@ export async function runTick(
     const description = renderDescription({
       match: next,
       statusLine: describeStatus(next),
+      kickoffLocal: kickoffLocal(next.kickoffUtc),
       updatedAtVenueLocal: venueLocalLabel(next),
     });
     const colorId = eventColorId(next);
@@ -156,6 +159,35 @@ export async function runTick(
       matchId: next.id,
       colorId,
     };
+
+    // GOAL ALERT (decision #42, calendar-only synthetic events): a score jump
+    // during live play mints a short-lived event starting in ~2 min so
+    // "at time of event" notifications fire on subscribers' lockscreens.
+    let goalAlert: DesiredEvent | null = null;
+    const liveStates = ["live", "extra_time", "penalties"];
+    if (
+      liveStates.includes(next.state) &&
+      current.score && next.score &&
+      (next.score.home > current.score.home || next.score.away > current.score.away)
+    ) {
+      const scoringTeam = next.score.home > current.score.home ? next.home.code : next.away.code;
+      const title = renderAlertTitle({
+        kind: "goal",
+        teamCode: scoringTeam,
+        scoreAfter: next.score,
+        homeCode: next.home.code,
+        awayCode: next.away.code,
+      });
+      const startMs = now() + 2 * 60_000;
+      goalAlert = {
+        title,
+        description: "⚽ Live from your WC26 crew calendar",
+        startUtc: new Date(startMs).toISOString(),
+        endUtc: new Date(startMs + 25 * 60_000).toISOString(),
+        matchId: `alert:${next.id}:${next.score.home}-${next.score.away}`,
+        colorId: "11",
+      };
+    }
 
     const targets = await storage.targetsFor(next.id, next.home.code, next.away.code);
     for (const target of targets) {
@@ -171,6 +203,13 @@ export async function runTick(
         lastAppliedFetchedAt: next.fetchedAtUtc,
       });
       result.patches++;
+    }
+
+    if (goalAlert) {
+      for (const target of targets) {
+        await writer.ensure(target.calendarId, null, goalAlert).catch(() => {});
+        result.patches++;
+      }
     }
   }
 

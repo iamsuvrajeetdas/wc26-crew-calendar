@@ -68,9 +68,39 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   if (!authed(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   try {
-    const { friendId, action } = await req.json().catch(() => ({}));
+    const { friendId, action, message } = await req.json().catch(() => ({}));
+
+    // 📣 Broadcast: a message from the gaffer's laptop to every crew calendar.
+    // Synthetic event starting in ~2 min -> "at time of event" notifications fire.
+    if (action === "broadcast") {
+      const text = typeof message === "string" ? message.replace(/[<>]/g, "").trim().slice(0, 80) : "";
+      if (text.length < 2) return NextResponse.json({ error: "message too short" }, { status: 422 });
+      const { hasGoogleCreds, GcalWriter } = await import("@/lib/gcal");
+      if (!hasGoogleCreds()) return NextResponse.json({ error: "google not connected" }, { status: 409 });
+      const sb2 = supabase();
+      const { data: crew } = await sb2.from("friends").select("id, calendar_id").not("calendar_id", "is", null);
+      const writer = new GcalWriter();
+      const startMs = Date.now() + 2 * 60_000;
+      let sent = 0;
+      for (const f of crew ?? []) {
+        await writer
+          .ensure(f.calendar_id!, null, {
+            title: `📣 ${text}`,
+            description: "From the WC26 crew calendar gaffer.",
+            startUtc: new Date(startMs).toISOString(),
+            endUtc: new Date(startMs + 25 * 60_000).toISOString(),
+            matchId: `broadcast:${startMs}`,
+            colorId: "4",
+          })
+          .then(() => sent++)
+          .catch(() => {});
+      }
+      await sb2.from("sync_log").insert({ source: "claim", ok: true, detail: { broadcast: text, sent } });
+      return NextResponse.json({ ok: true, sent, firesAt: new Date(startMs).toISOString() });
+    }
+
     if (action !== "remove" || typeof friendId !== "string") {
-      return NextResponse.json({ error: "action=remove + friendId required" }, { status: 422 });
+      return NextResponse.json({ error: "action=remove or action=broadcast required" }, { status: 422 });
     }
     const sb = supabase();
     const { data: f } = await sb.from("friends").select("calendar_id, display_name").eq("id", friendId).single();

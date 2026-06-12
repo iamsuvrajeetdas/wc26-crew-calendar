@@ -7,6 +7,7 @@ import { eventColorId, renderDescription, renderHash, renderTitle } from "./rend
 import { describeStatus } from "./engine";
 import { GcalWriter, hasGoogleCreds } from "./gcal";
 import { rowToMatch, supabase } from "./db";
+import { kickoffLocal } from "./crewtz";
 
 export async function fullReconcileFriend(
   friendId: string,
@@ -54,7 +55,7 @@ export async function fullReconcileFriend(
   for (const row of desired) {
     const m = rowToMatch(row);
     const title = renderTitle(m);
-    const description = renderDescription({ match: m, statusLine: describeStatus(m) });
+    const description = renderDescription({ match: m, statusLine: describeStatus(m), kickoffLocal: kickoffLocal(m.kickoffUtc) });
     const colorId = eventColorId(m);
     const hash = renderHash(title, description, colorId);
     const existing = byMatch.get(m.id);

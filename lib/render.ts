@@ -82,7 +82,9 @@ export function renderAlertTitle(a: AlertMoment): string {
     : "";
   switch (a.kind) {
     case "goal":
-      return `⚽ ${a.teamCode} GOAL — ${sanitize(a.player ?? "")}${score}`;
+      return a.player
+        ? `⚽ ${a.teamCode} GOAL — ${sanitize(a.player)}${score}`
+        : `⚽ ${a.teamCode} GOAL${score}`;
     case "own_goal":
       return `⚽ OG — ${sanitize(a.player ?? "")}${score}`;
     case "red_card":
@@ -104,6 +106,8 @@ export function renderLineup(l: Lineup): string {
 
 export interface DescriptionInput {
   match: Match;
+  /** Crew-local kickoff, e.g. "Sat 12:30 am IST" — shown for upcoming matches. */
+  kickoffLocal?: string;
   /** "Kicks off 21:00 your time" is impossible in static text — status line uses match-relative copy. */
   statusLine: string;
   scenarioDisclaimer?: string;
@@ -115,6 +119,10 @@ export interface DescriptionInput {
 export function renderDescription(d: DescriptionInput): string {
   const m = d.match;
   const parts: string[] = [d.statusLine];
+
+  if (d.kickoffLocal && (m.state === "scheduled" || m.state === "lineups")) {
+    parts.push("🕗 Kickoff: " + d.kickoffLocal);
+  }
 
   if (m.venue) parts.push("📍 " + sanitize(m.venue) + (m.city ? " · " + sanitize(m.city) : ""));
 

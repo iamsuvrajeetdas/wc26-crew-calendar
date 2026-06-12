@@ -54,6 +54,21 @@ export default function AdminPage() {
     }
   }, [load]);
 
+  const [msg, setMsg] = useState("");
+  const [sending, setSending] = useState<string | null>(null);
+
+  const broadcast = async () => {
+    if (msg.trim().length < 2) return;
+    setSending("sending…");
+    const r = await fetch(`/api/admin?t=${encodeURIComponent(token)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "broadcast", message: msg }),
+    }).then((x) => x.json()).catch(() => null);
+    setSending(r?.ok ? `sent to ${r.sent} calendars — notifications fire ~2 min` : "failed");
+    if (r?.ok) setMsg("");
+  };
+
   const remove = async (friendId: string, name: string) => {
     if (!confirm(`Evict "${name}"? Their calendar and events are deleted.`)) return;
     await fetch(`/api/admin?t=${encodeURIComponent(token)}`, {
@@ -101,6 +116,23 @@ export default function AdminPage() {
             </span>
           </p>
         ))}
+      </section>
+
+      <section className="panel">
+        <h2>📣 Broadcast to all calendars</h2>
+        <p className="sub">Pops a notification on every crew member&apos;s phone in ~2 minutes.</p>
+        <div style={{ display: "flex", gap: 8 }}>
+          <input
+            value={msg}
+            onChange={(e) => setMsg(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && broadcast()}
+            placeholder="Waka waka, kickoff in 30 — get to the screen!"
+            maxLength={80}
+            style={{ flex: 1, minWidth: 0, minHeight: 44, border: "2px solid var(--ink)", borderRadius: 10, padding: "0 10px", font: "inherit", fontWeight: 700 }}
+          />
+          <button className="chip on" style={{ minHeight: 44 }} onClick={broadcast}>Send</button>
+        </div>
+        {sending && <p className="sub" style={{ marginTop: 8 }}>{sending}</p>}
       </section>
 
       <section className="panel">
