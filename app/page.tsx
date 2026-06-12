@@ -6,7 +6,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import WakaPlayer from "@/components/WakaPlayer";
 import PitchRun from "@/components/PitchRun";
 import LiveStrip from "@/components/LiveStrip";
 
@@ -50,7 +49,6 @@ export default function InvitePage() {
 
   return (
     <div className="shell">
-      <WakaPlayer />
       <PitchRun />
       <header className="hero" style={{ position: "relative" }}>
         <div className="balls" aria-hidden="true">

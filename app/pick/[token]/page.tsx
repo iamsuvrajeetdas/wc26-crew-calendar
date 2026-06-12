@@ -7,7 +7,6 @@
 
 import { use, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import WakaPlayer from "@/components/WakaPlayer";
 import LiveStrip from "@/components/LiveStrip";
 import { flagFor } from "@/lib/flags-emoji";
 
@@ -154,7 +153,6 @@ export default function PickerPage({ params }: { params: Promise<{ token: string
 
   return (
     <div className="shell">
-      <WakaPlayer />
       {confetti && (
         <div className="confetti" aria-hidden="true">
           {Array.from({ length: 40 }, (_, i) => (
