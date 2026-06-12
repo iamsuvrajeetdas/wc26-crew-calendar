@@ -45,7 +45,7 @@ function espnStateToMatchState(typeName: string | undefined, stateAttr: string):
   }
 }
 
-async function fetchSummary(espnEventId: string): Promise<{ lineups: Lineup[] | null; scorers: string[] | null } | null> {
+export async function fetchSummary(espnEventId: string): Promise<{ lineups: Lineup[] | null; scorers: string[] | null } | null> {
   try {
     const res = await fetch(ESPN_SUMMARY("fifa.world", espnEventId));
     if (!res.ok) return null;

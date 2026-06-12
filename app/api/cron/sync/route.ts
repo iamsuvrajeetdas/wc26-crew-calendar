@@ -48,7 +48,10 @@ export async function GET(req: NextRequest) {
         const { syncScenarios } = await import("@/lib/scenarios");
         await syncScenarios(sb).catch(() => {});
       }
-      if (refresh && "placeholdersResolved" in refresh && (refresh.placeholdersResolved ?? 0) > 0) {
+      // Backfill lineups/scorers for finals that finished without live ticks.
+      const { backfillFinals } = await import("@/lib/enrich");
+      const enriched = await backfillFinals(sb, Date.now()).catch(() => 0);
+      if (enriched > 0 || (refresh && "placeholdersResolved" in refresh && (refresh.placeholdersResolved ?? 0) > 0)) {
         const { fullReconcileFriend } = await import("@/lib/reconcile");
         const { data: crew } = await sb.from("friends").select("id").not("calendar_id", "is", null);
         for (const f of crew ?? []) {
