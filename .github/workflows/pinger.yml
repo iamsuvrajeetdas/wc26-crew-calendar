@@ -1,0 +1,16 @@
+# Backup pinger (plan: GH Actions as cron-job.org's understudy).
+# GitHub cron is best-effort ~5 min — fine for a backup heartbeat; the
+# primary 1-minute pinger is cron-job.org. Idempotent: overlapping ticks
+# are lease-guarded server-side.
+name: backup-pinger
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tick the sync engine
+        run: |
+          curl -fsS --max-time 50 "https://wc26-crew-calendar.vercel.app/api/cron/sync?secret=${{ secrets.CRON_SECRET }}" || exit 1
