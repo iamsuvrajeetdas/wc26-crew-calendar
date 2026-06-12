@@ -44,10 +44,26 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
     setDevice((localStorage.getItem("wc26_device") as Device) ?? detectDevice());
     setWebview(inWebview());
     setStep(Number(localStorage.getItem("wc26_step") ?? 1));
-    fetch(`/api/done?token=${token}`)
-      .then((r) => r.json())
-      .then(setData)
-      .catch(() => {});
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const load = () =>
+      fetch(`/api/done?token=${token}`)
+        .then((r) => r.json())
+        .then((d: DoneData) => {
+          if (stopped) return;
+          setData(d);
+          // Keep watching until the calendar is provisioned — the Add button
+          // lights up by itself, no refresh needed.
+          if (!d.calendarReady) timer = setTimeout(load, 8000);
+        })
+        .catch(() => {
+          if (!stopped) timer = setTimeout(load, 15000);
+        });
+    load();
+    return () => {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+    };
   }, [token]);
 
   useEffect(() => {
@@ -109,11 +125,11 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
           <p>
             <b>Add your calendar.</b>{" "}
             {data?.calendarReady && cidLink ? (
-              <a className="linkish" href={cidLink} target="_blank" rel="noreferrer" onClick={() => setStep(2)}>
-                Tap here → “Add calendar”
+              <a className="big-btn" style={{ display: "inline-block", padding: "14px 20px", textDecoration: "none", animation: "pop 0.4s ease" }} href={cidLink} target="_blank" rel="noreferrer" onClick={() => setStep(2)}>
+                Add my calendar 📅
               </a>
             ) : (
-              <em>Your calendar is being prepared — this button lights up shortly. Keep this link!</em>
+              <em>Your calendar is being prepared — this page is watching and the button appears by itself (usually under a minute once the system is connected). Keep this link!</em>
             )}
           </p>
         </div>
