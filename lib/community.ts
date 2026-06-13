@@ -43,8 +43,12 @@ export function parseGoogleNews(xml: string, limit = 6): NewsItem[] {
 
 export async function fetchCommunityBuzz(limit = 6): Promise<NewsItem[]> {
   try {
-    const url = "https://news.google.com/rss/search?q=" + encodeURIComponent("FIFA World Cup when:1d") + "&hl=en-IN&gl=IN&ceid=IN:en";
-    const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (wc26-crew-calendar)" } });
+    // No "when:" operator — it's flaky and sometimes returns an empty feed.
+    // Google News RSS already orders by recency; a browser UA avoids empties.
+    const url = "https://news.google.com/rss/search?q=" + encodeURIComponent("FIFA World Cup 2026") + "&hl=en-IN&gl=IN&ceid=IN:en";
+    const res = await fetch(url, {
+      headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36" },
+    });
     if (!res.ok) return [];
     return parseGoogleNews(await res.text(), limit);
   } catch {
