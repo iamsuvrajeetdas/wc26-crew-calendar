@@ -4,7 +4,10 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/db";
 
-export const revalidate = 30;
+// Must be dynamic: "next kickoff" and live state are computed from `now` on
+// every request. Any caching freezes the clock (showed a 12h-stale CAN-BIH
+// as "next" once). The countdown is time-sensitive — never cache it.
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
