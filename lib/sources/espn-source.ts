@@ -74,6 +74,27 @@ export async function fetchSummary(espnEventId: string): Promise<{ lineups: Line
   }
 }
 
+
+// World Cup news headlines (the day's buzz). We surface the HEADLINE + a link
+// to the source article only — never the article body (publisher copyright).
+export async function fetchNews(limit = 5): Promise<{ headline: string; url: string }[]> {
+  try {
+    const res = await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/news");
+    if (!res.ok) return [];
+    const json: any = await res.json();
+    const out: { headline: string; url: string }[] = [];
+    for (const a of json.articles ?? []) {
+      const headline = String(a.headline ?? "").trim();
+      const url = a?.links?.web?.href ?? "";
+      if (headline) out.push({ headline: headline.slice(0, 90), url });
+      if (out.length >= limit) break;
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 export class EspnSource implements MatchSource {
   async liveSnapshot(matches: Match[], nowMs: number): Promise<Match[]> {
     const byEspnId = new Map(matches.filter((m) => m.espnEventId).map((m) => [m.espnEventId!, m]));
