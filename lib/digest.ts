@@ -1,0 +1,89 @@
+// Daily morning digest: one calendar event per friend summarizing TODAY's
+// fixtures (in their timezone) + the last 3 results. Fires once/day at
+// DIGEST_HOUR_UTC via the minute pinger (reliable; no Vercel-cron dependency).
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { rowToMatch } from "./db";
+import { GcalWriter, hasGoogleCreds } from "./gcal";
+import { kickoffLocal } from "./crewtz";
+import { renderTitle } from "./render";
+
+const DIGEST_HOUR_UTC = 2; // 02:30 UTC ≈ 08:00 IST
+const DIGEST_MIN_UTC = 30;
+
+export async function digestDue(sb: SupabaseClient, nowMs: number): Promise<boolean> {
+  const now = new Date(nowMs);
+  const past = now.getUTCHours() > DIGEST_HOUR_UTC || (now.getUTCHours() === DIGEST_HOUR_UTC && now.getUTCMinutes() >= DIGEST_MIN_UTC);
+  if (!past) return false;
+  const startOfDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+  const { data } = await sb
+    .from("sync_log")
+    .select("id")
+    .eq("source", "digest")
+    .gte("created_at", startOfDay)
+    .limit(1);
+  return (data?.length ?? 0) === 0;
+}
+
+export async function sendDigest(
+  sb: SupabaseClient,
+  nowMs: number,
+): Promise<{ sent: number; today: number } | { skipped: string }> {
+  if (!hasGoogleCreds()) return { skipped: "no google creds" };
+
+  const now = new Date(nowMs);
+  const dayStr = now.toISOString().slice(0, 10);
+  const [todayRes, finalsRes, friendsRes] = await Promise.all([
+    sb.from("matches").select("*").gte("kickoff_utc", dayStr + "T00:00:00Z").lt("kickoff_utc", dayStr + "T23:59:59Z").order("kickoff_utc"),
+    sb.from("matches").select("*").eq("state", "final").order("kickoff_utc", { ascending: false }).limit(3),
+    sb.from("friends").select("id, calendar_id, timezone").not("calendar_id", "is", null),
+  ]);
+  const todays = (todayRes.data ?? []).map(rowToMatch);
+  const finals = (finalsRes.data ?? []).map(rowToMatch);
+  const friends = friendsRes.data ?? [];
+
+  // Results block is timezone-independent (just scores).
+  const resultLines = finals.map((m) => {
+    const s = m.score!;
+    const suffix = s.aet ? (s.pens ? ` (AET, pens ${s.pens.home}-${s.pens.away})` : " (AET)") : "";
+    return `${m.home.code} ${s.home}-${s.away} ${m.away.code}${suffix}`;
+  });
+
+  const startMs = nowMs + 2 * 60_000;
+  const title = todays.length
+    ? `📅 Today's World Cup — ${todays.length} match${todays.length > 1 ? "es" : ""}`
+    : "📅 World Cup — latest results";
+  const writer = new GcalWriter();
+  let sent = 0;
+
+  for (const f of friends) {
+    const todayLines = todays.map((m) => {
+      const teams = `${m.home.code} vs ${m.away.code}`;
+      if (m.state === "final" && m.score) return `🏁 ${m.home.code} ${m.score.home}-${m.score.away} ${m.away.code}`;
+      if (m.state === "live" || m.state === "extra_time" || m.state === "penalties") return `🔴 LIVE: ${teams}`;
+      return `⚽ ${teams} — ${kickoffLocal(m.kickoffUtc, f.timezone)}`;
+    });
+    const parts: string[] = [];
+    if (todayLines.length) parts.push("⚽ TODAY\n" + todayLines.join("\n"));
+    else parts.push("No matches today — rest day.");
+    if (resultLines.length) parts.push("🏁 LATEST RESULTS\n" + resultLines.join("\n"));
+    parts.push("Times in your timezone · open the calendar for lineups & live scores.");
+
+    try {
+      await writer.ensure(f.calendar_id!, null, {
+        title,
+        description: parts.join("\n\n"),
+        startUtc: new Date(startMs).toISOString(),
+        endUtc: new Date(startMs + 20 * 60_000).toISOString(),
+        matchId: `digest:${dayStr}`,
+        colorId: "4",
+      });
+      sent++;
+    } catch {
+      /* skip this friend, continue */
+    }
+  }
+
+  await sb.from("sync_log").insert({ source: "digest", ok: true, detail: { day: dayStr, sent, today: todays.length } });
+  return { sent, today: todays.length };
+}

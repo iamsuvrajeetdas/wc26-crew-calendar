@@ -15,6 +15,7 @@ import { EspnSource } from "@/lib/sources/espn-source";
 import { GcalWriter, hasGoogleCreds } from "@/lib/gcal";
 import { LEASE_TTL_MS } from "@/lib/lease";
 import { fixtureRefreshDue, refreshFixturesFromFd } from "@/lib/fixtures";
+import { digestDue } from "@/lib/digest";
 import { FLAGS } from "@/lib/flags";
 
 export const maxDuration = 300;
@@ -47,6 +48,11 @@ export async function GET(req: NextRequest) {
   // All real work happens post-response; the pinger sees a fast 200.
   after(async () => {
     try {
+      // Daily morning digest (once/day at ~08:00 IST), independent of refresh.
+      if (await digestDue(sb, Date.now())) {
+        const { sendDigest } = await import("@/lib/digest");
+        await sendDigest(sb, Date.now()).catch(() => {});
+      }
       // Fixture refresh (fd.org, terminal authority): every ~3h, or fast-path
       // after fresh finals / stuck matches.
       let refresh: { placeholdersResolved?: number } | { skipped: string } | null = null;
