@@ -9,6 +9,7 @@ import { kickoffLocal } from "./crewtz";
 import { renderTitle } from "./render";
 import { fetchNews } from "./sources/espn-source";
 import { computeInsights } from "./insight";
+import { fetchCommunityBuzz } from "./community";
 
 const DIGEST_HOUR_UTC = 4; // 04:30 UTC = 10:00 IST
 const DIGEST_MIN_UTC = 30;
@@ -35,11 +36,12 @@ export async function sendDigest(
 
   const now = new Date(nowMs);
   const dayStr = now.toISOString().slice(0, 10);
-  const [todayRes, finalsRes, friendsRes, news] = await Promise.all([
+  const [todayRes, finalsRes, friendsRes, news, ground] = await Promise.all([
     sb.from("matches").select("*").gte("kickoff_utc", dayStr + "T00:00:00Z").lt("kickoff_utc", dayStr + "T23:59:59Z").order("kickoff_utc"),
     sb.from("matches").select("*").eq("state", "final").order("kickoff_utc", { ascending: false }),
     sb.from("friends").select("id, calendar_id, timezone").not("calendar_id", "is", null),
     fetchNews(5),
+    fetchCommunityBuzz(6),
   ]);
   const todays = (todayRes.data ?? []).map(rowToMatch);
   const allFinals = (finalsRes.data ?? []).map(rowToMatch);
@@ -55,6 +57,7 @@ export async function sendDigest(
   });
 
   const buzzLines = news.map((n, i) => `${i + 1}. ${n.headline}${n.url ? "\n   " + n.url : ""}`);
+  const groundLines = ground.map((n, i) => `${i + 1}. ${n.headline}${n.source ? " (" + n.source + ")" : ""}${n.url ? "\n   " + n.url : ""}`);
   void renderTitle;
 
   const startMs = nowMs + 2 * 60_000;
@@ -76,7 +79,8 @@ export async function sendDigest(
     else parts.push("No matches today — rest day.");
     if (resultLines.length) parts.push("🏁 LATEST RESULTS\n" + resultLines.join("\n"));
     if (insights.length) parts.push("💡 INSIGHT OF THE DAY\n" + insights.join("\n"));
-    if (buzzLines.length) parts.push("💬 ON THE GROUND — drop these in the chat\n" + buzzLines.join("\n"));
+    if (buzzLines.length) parts.push("📰 HEADLINES\n" + buzzLines.join("\n"));
+    if (groundLines.length) parts.push("🗣️ ON THE GROUND — the wider buzz\n" + groundLines.join("\n"));
     parts.push("Times in your timezone · open the calendar for lineups & live scores.");
 
     try {
