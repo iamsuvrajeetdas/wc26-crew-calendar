@@ -317,6 +317,19 @@ details.past summary { cursor: pointer; font-weight: 800; opacity: 0.7; padding:
   color: var(--ink);
 }
 
+/* Founding-crew thank-you note */
+.founder-note {
+  margin: 16px 0 0;
+  padding: 13px 15px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: linear-gradient(135deg, rgba(255,230,128,.30), rgba(255,193,7,.16));
+  border: 1px solid rgba(184,134,11,.35);
+  border-radius: 12px;
+}
+.founder-note b { font-weight: 800; }
+
 /* Name input focus */
 .shell input:focus { outline: none; border-color: var(--pitch-bright); box-shadow: 0 0 0 3px rgba(18,179,74,.25); }
 

@@ -2,7 +2,7 @@
 
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/db";
-import { MAX_FRIENDS } from "@/lib/config";
+import { DISPLAY_CAP } from "@/lib/config";
 import { charm } from "@/lib/charms";
 
 export async function GET() {
@@ -13,7 +13,7 @@ export async function GET() {
       .order("claimed_at", { ascending: true, nullsFirst: false });
     if (error) throw new Error(error.message);
     return NextResponse.json({
-      cap: MAX_FRIENDS,
+      cap: DISPLAY_CAP, // shown to friends; real cap (MAX_FRIENDS) lives only in the claim route
       friends: (data ?? []).map((f, i) => ({ name: f.display_name, claimed: Boolean(f.claimed_at), charm: charm(i) })),
     });
   } catch (e) {

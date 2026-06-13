@@ -133,7 +133,13 @@ export default function InvitePage() {
       {crew && crew.length > 0 && (
         <section className="panel">
           <h2>The crew so far</h2>
-          <p className="sub">{crew.length}/{cap} in. Don&apos;t be the friend who misses kickoff.</p>
+          <p className="sub">
+            {crew.length}/{cap} in
+            {cap - crew.length > 0
+              ? ` · ${cap - crew.length} ${cap - crew.length === 1 ? "slot" : "slots"} left`
+              : " · filling fast"}
+            . Don&apos;t be the friend who misses kickoff.
+          </p>
           <div className="chips">
             {crew.map((m) => (
               <span key={m.name} className={`chip ${m.charm ? "founder" : "rookie"}`} style={{ cursor: "default" }}>
@@ -141,6 +147,11 @@ export default function InvitePage() {
               </span>
             ))}
           </div>
+          <p className="founder-note">
+            🌟 The gold names are the <b>founding crew</b> — the first 25 who showed up early. We locked
+            it at 25 to keep things tight, but word&apos;s getting around, so I&apos;ve opened up a few
+            more spots. Thanks for being here first. 🙏
+          </p>
         </section>
       )}
 
