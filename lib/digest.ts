@@ -8,6 +8,7 @@ import { GcalWriter, hasGoogleCreds } from "./gcal";
 import { kickoffLocal } from "./crewtz";
 import { renderTitle } from "./render";
 import { fetchNews } from "./sources/espn-source";
+import { computeInsights } from "./insight";
 
 const DIGEST_HOUR_UTC = 2; // 02:30 UTC ≈ 08:00 IST
 const DIGEST_MIN_UTC = 30;
@@ -36,12 +37,14 @@ export async function sendDigest(
   const dayStr = now.toISOString().slice(0, 10);
   const [todayRes, finalsRes, friendsRes, news] = await Promise.all([
     sb.from("matches").select("*").gte("kickoff_utc", dayStr + "T00:00:00Z").lt("kickoff_utc", dayStr + "T23:59:59Z").order("kickoff_utc"),
-    sb.from("matches").select("*").eq("state", "final").order("kickoff_utc", { ascending: false }).limit(3),
+    sb.from("matches").select("*").eq("state", "final").order("kickoff_utc", { ascending: false }),
     sb.from("friends").select("id, calendar_id, timezone").not("calendar_id", "is", null),
     fetchNews(5),
   ]);
   const todays = (todayRes.data ?? []).map(rowToMatch);
-  const finals = (finalsRes.data ?? []).map(rowToMatch);
+  const allFinals = (finalsRes.data ?? []).map(rowToMatch);
+  const finals = allFinals.slice(0, 3);
+  const insights = computeInsights(allFinals);
   const friends = friendsRes.data ?? [];
 
   // Results block is timezone-independent (just scores).
@@ -52,6 +55,7 @@ export async function sendDigest(
   });
 
   const buzzLines = news.map((n, i) => `${i + 1}. ${n.headline}${n.url ? "\n   " + n.url : ""}`);
+  void renderTitle;
 
   const startMs = nowMs + 2 * 60_000;
   const title = todays.length
@@ -71,7 +75,8 @@ export async function sendDigest(
     if (todayLines.length) parts.push("⚽ TODAY\n" + todayLines.join("\n"));
     else parts.push("No matches today — rest day.");
     if (resultLines.length) parts.push("🏁 LATEST RESULTS\n" + resultLines.join("\n"));
-    if (buzzLines.length) parts.push("📰 TODAY'S 5 — the buzz\n" + buzzLines.join("\n"));
+    if (insights.length) parts.push("💡 INSIGHT OF THE DAY\n" + insights.join("\n"));
+    if (buzzLines.length) parts.push("💬 ON THE GROUND — drop these in the chat\n" + buzzLines.join("\n"));
     parts.push("Times in your timezone · open the calendar for lineups & live scores.");
 
     try {
