@@ -4,6 +4,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/db";
 import { friendByToken } from "@/lib/friends";
+import { isValidTz } from "@/lib/crewtz";
 
 export async function GET(req: NextRequest) {
   try {
@@ -12,6 +13,11 @@ export async function GET(req: NextRequest) {
     if (!friend) return NextResponse.json({ error: "bad token" }, { status: 403 });
 
     const sb = supabase();
+    // Silent timezone backfill — friend's browser sends its zone; store if new.
+    const tz = req.nextUrl.searchParams.get("tz");
+    if (isValidTz(tz)) {
+      sb.from("friends").update({ timezone: tz }).eq("id", friend.id).then(() => {}, () => {});
+    }
     const [matches, picks, follows] = await Promise.all([
       sb
         .from("matches")

@@ -16,7 +16,7 @@ export async function fullReconcileFriend(
   const sb = supabase();
   const { data: friend } = await sb
     .from("friends")
-    .select("id, display_name, calendar_id")
+    .select("id, display_name, calendar_id, timezone")
     .eq("id", friendId)
     .single();
   if (!friend?.calendar_id) return { skipped: "no calendar yet" };
@@ -56,7 +56,7 @@ export async function fullReconcileFriend(
   for (const row of desired) {
     const m = rowToMatch(row);
     const title = renderTitle(m);
-    const description = renderDescription({ match: m, statusLine: describeStatus(m), kickoffLocal: kickoffLocal(m.kickoffUtc) });
+    const description = renderDescription({ match: m, statusLine: describeStatus(m), kickoffLocal: kickoffLocal(m.kickoffUtc, friend.timezone) });
     const colorId = eventColorId(m);
     const hash = renderHash(title, description, colorId);
     const existing = byMatch.get(m.id);

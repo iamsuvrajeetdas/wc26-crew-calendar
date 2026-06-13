@@ -32,7 +32,7 @@ export default function InvitePage() {
       const res = await fetch("/api/claim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }),
       });
       const d = await res.json();
       if (res.status === 409) {

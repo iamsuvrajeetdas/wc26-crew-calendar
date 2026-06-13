@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/db";
 import { newToken } from "@/lib/friends";
 import { ensureFriendCalendar } from "@/lib/calendar";
+import { isValidTz } from "@/lib/crewtz";
 
 const MAX_FRIENDS = 25;
 
@@ -15,6 +16,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
     const raw = typeof body.name === "string" ? body.name : "";
+    const tz = isValidTz(body.tz) ? body.tz : null;
     const name = raw.replace(/[<>]/g, "").trim().replace(/\s+/g, " ").slice(0, 24);
     if (name.length < 2) return NextResponse.json({ error: "Type at least 2 characters." }, { status: 422 });
 
@@ -30,7 +32,7 @@ export async function POST(req: NextRequest) {
 
     if (existing) {
       if (cookieToken === existing.invite_token) {
-        // Same device re-entering — idempotent.
+        if (tz) await sb.from("friends").update({ timezone: tz }).eq("id", existing.id);
         return withCookie(NextResponse.json({ ok: true, token: existing.invite_token, name: existing.display_name }), existing.invite_token);
       }
       return NextResponse.json({ error: "claimed", name: existing.display_name }, { status: 409 });
@@ -44,7 +46,7 @@ export async function POST(req: NextRequest) {
     const token = newToken();
     const { data: created, error } = await sb
       .from("friends")
-      .insert({ display_name: name, invite_token: token, claimed_at: new Date().toISOString() })
+      .insert({ display_name: name, invite_token: token, claimed_at: new Date().toISOString(), timezone: tz })
       .select("id")
       .single();
     if (error) {

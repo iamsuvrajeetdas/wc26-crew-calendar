@@ -49,7 +49,7 @@ export default function PickerPage({ params }: { params: Promise<{ token: string
   const [confetti, setConfetti] = useState(false);
 
   useEffect(() => {
-    fetch(`/api/picker?token=${token}`)
+    fetch(`/api/picker?token=${token}&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`)
       .then(async (r) => {
         if (!r.ok) throw new Error((await r.json()).error);
         return r.json();

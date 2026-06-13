@@ -19,6 +19,7 @@ import type { Match, MatchState } from "./types";
 export interface FriendTarget {
   friendId: string;
   calendarId: string;
+  timezone?: string | null;
 }
 
 export interface MappingRow {
@@ -140,25 +141,14 @@ export async function runTick(
     const next: Match = { ...snap, state: t.next as MatchState };
     await storage.saveMatch(next);
 
-    // Render once per match; fan out per friend.
+    // Title/color are identical for everyone; the kickoff line in the
+    // description is rendered per friend in their own timezone (below).
     const title = renderTitle(next);
-    const description = renderDescription({
-      match: next,
-      statusLine: describeStatus(next),
-      kickoffLocal: kickoffLocal(next.kickoffUtc),
-      updatedAtVenueLocal: venueLocalLabel(next),
-    });
+    const statusLine = describeStatus(next);
+    const venueLocal = venueLocalLabel(next);
     const colorId = eventColorId(next);
-    const hash = renderHash(title, description, colorId);
     const kickoff = Date.parse(next.kickoffUtc);
-    const desired: DesiredEvent = {
-      title,
-      description,
-      startUtc: next.kickoffUtc,
-      endUtc: new Date(kickoff + 105 * 60_000).toISOString(),
-      matchId: next.id,
-      colorId,
-    };
+    const endUtc = new Date(kickoff + 105 * 60_000).toISOString();
 
     // GOAL ALERT (decision #42, calendar-only synthetic events): a score jump
     // during live play mints a short-lived event starting in ~2 min so
@@ -191,12 +181,26 @@ export async function runTick(
 
     const targets = await storage.targetsFor(next.id, next.home.code, next.away.code, next.stage);
     for (const target of targets) {
+      const description = renderDescription({
+        match: next,
+        statusLine,
+        kickoffLocal: kickoffLocal(next.kickoffUtc, target.timezone),
+        updatedAtVenueLocal: venueLocal,
+      });
+      const hash = renderHash(title, description, colorId);
       const mapping = await storage.mapping(next.id, target.friendId);
       if (mapping.lastSyncedHash === hash && mapping.googleEventId) {
         result.skipsByHash++;
         continue;
       }
-      const eventId = await writer.ensure(target.calendarId, mapping.googleEventId, desired);
+      const eventId = await writer.ensure(target.calendarId, mapping.googleEventId, {
+        title,
+        description,
+        startUtc: next.kickoffUtc,
+        endUtc,
+        matchId: next.id,
+        colorId,
+      });
       await storage.saveMapping(next.id, target.friendId, {
         googleEventId: eventId,
         lastSyncedHash: hash,

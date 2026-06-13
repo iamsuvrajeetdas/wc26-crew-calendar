@@ -1,10 +1,21 @@
-// Crew-local kickoff formatting (timing beautify): the crew shares one
-// timezone (CREW_TZ, default Asia/Kolkata) — static event text CAN carry it.
+// Crew-local kickoff formatting. Each friend's own timezone is detected from
+// their browser and stored; we render their kickoff line in it. Falls back to
+// CREW_TZ (default Asia/Kolkata) when a friend's tz is unknown or invalid.
 
-export function kickoffLocal(iso: string): string {
-  const tz = process.env.CREW_TZ || "Asia/Kolkata";
+export function isValidTz(tz: string | null | undefined): tz is string {
+  if (!tz || typeof tz !== "string") return false;
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function kickoffLocal(iso: string, tz?: string | null): string {
+  const zone = isValidTz(tz) ? tz : process.env.CREW_TZ || "Asia/Kolkata";
   const fmt = new Intl.DateTimeFormat("en-IN", {
-    timeZone: tz,
+    timeZone: zone,
     weekday: "short",
     hour: "numeric",
     minute: "2-digit",

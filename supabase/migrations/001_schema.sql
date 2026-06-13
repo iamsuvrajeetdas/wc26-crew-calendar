@@ -103,3 +103,4 @@ create table adapter_health (
   last_ok_at timestamptz,
   last_error text
 );
+alter table friends add column if not exists timezone text;

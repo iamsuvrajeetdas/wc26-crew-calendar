@@ -75,20 +75,20 @@ export class SupabaseStorage implements Storage {
   async targetsFor(matchId: string, homeCode: string, awayCode: string, stage: string): Promise<FriendTarget[]> {
     // Knockout matches are everyone's matches (auto-added).
     if (stage !== "GROUP") {
-      const { data, error } = await this.sb.from("friends").select("id, calendar_id").not("calendar_id", "is", null);
+      const { data, error } = await this.sb.from("friends").select("id, calendar_id, timezone").not("calendar_id", "is", null);
       if (error) throw new Error(`targetsFor all: ${error.message}`);
-      return (data ?? []).map((f) => ({ friendId: f.id, calendarId: f.calendar_id! }));
+      return (data ?? []).map((f) => ({ friendId: f.id, calendarId: f.calendar_id!, timezone: f.timezone }));
     }
     const [picks, follows] = await Promise.all([
-      this.sb.from("picks").select("friend_id, friends!inner(id, calendar_id)").eq("match_id", matchId),
-      this.sb.from("follows").select("friend_id, friends!inner(id, calendar_id)").in("team_code", [homeCode, awayCode]),
+      this.sb.from("picks").select("friend_id, friends!inner(id, calendar_id, timezone)").eq("match_id", matchId),
+      this.sb.from("follows").select("friend_id, friends!inner(id, calendar_id, timezone)").in("team_code", [homeCode, awayCode]),
     ]);
     if (picks.error) throw new Error(`targetsFor picks: ${picks.error.message}`);
     if (follows.error) throw new Error(`targetsFor follows: ${follows.error.message}`);
     const out = new Map<string, FriendTarget>();
     for (const r of [...(picks.data ?? []), ...(follows.data ?? [])] as any[]) {
       const cal = r.friends?.calendar_id;
-      if (cal) out.set(r.friend_id, { friendId: r.friend_id, calendarId: cal });
+      if (cal) out.set(r.friend_id, { friendId: r.friend_id, calendarId: cal, timezone: r.friends?.timezone });
     }
     return [...out.values()];
   }
