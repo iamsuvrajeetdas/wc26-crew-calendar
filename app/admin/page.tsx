@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 
 interface AdminData {
   verdict: "OK" | "DEGRADED" | "DOWN" | "COLD";
+  cap?: number;
   failing: string | null;
   tickAgeS: number | null;
   sources: { source: string; at: string | null; ok: boolean | null }[];
@@ -136,7 +137,7 @@ export default function AdminPage() {
       </section>
 
       <section className="panel">
-        <h2>Crew ({data.crew.length}/25)</h2>
+        <h2>Crew ({data.crew.length}/{data.cap ?? 35})</h2>
         {data.crew.map((f) => (
           <p key={f.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "6px 0" }}>
             <span>

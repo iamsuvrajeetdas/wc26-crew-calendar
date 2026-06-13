@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/db";
 import { dayOf } from "@/lib/quota";
+import { MAX_FRIENDS } from "@/lib/config";
 
 function authed(req: NextRequest): boolean {
   const t = req.headers.get("x-admin-token") ?? req.nextUrl.searchParams.get("t");
@@ -48,6 +49,7 @@ export async function GET(req: NextRequest) {
       verdict,
       failing,
       tickAgeS,
+      cap: MAX_FRIENDS,
       sources: lastBySource,
       quota: { writes: quota.data?.writes ?? 0, budget: quota.data?.budget ?? null },
       crew: (friends.data ?? []).map((f) => ({

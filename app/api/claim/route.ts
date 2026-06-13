@@ -9,8 +9,8 @@ import { supabase } from "@/lib/db";
 import { newToken } from "@/lib/friends";
 import { ensureFriendCalendar } from "@/lib/calendar";
 import { isValidTz } from "@/lib/crewtz";
+import { MAX_FRIENDS } from "@/lib/config";
 
-const MAX_FRIENDS = 25;
 
 export async function POST(req: NextRequest) {
   try {
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
 
     const { count } = await sb.from("friends").select("id", { count: "exact", head: true });
     if ((count ?? 0) >= MAX_FRIENDS) {
-      return NextResponse.json({ error: "The crew is full (25) — talk to the group admin." }, { status: 403 });
+      return NextResponse.json({ error: `The crew is full (${MAX_FRIENDS}) — talk to the group admin.` }, { status: 403 });
     }
 
     const token = newToken();

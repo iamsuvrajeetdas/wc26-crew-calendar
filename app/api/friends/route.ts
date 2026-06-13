@@ -2,6 +2,7 @@
 
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/db";
+import { MAX_FRIENDS } from "@/lib/config";
 
 export async function GET() {
   try {
@@ -11,6 +12,7 @@ export async function GET() {
       .order("display_name");
     if (error) throw new Error(error.message);
     return NextResponse.json({
+      cap: MAX_FRIENDS,
       friends: (data ?? []).map((f) => ({ name: f.display_name, claimed: Boolean(f.claimed_at) })),
     });
   } catch (e) {

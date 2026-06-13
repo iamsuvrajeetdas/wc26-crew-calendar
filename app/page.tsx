@@ -13,6 +13,7 @@ import LiveStrip from "@/components/LiveStrip";
 export default function InvitePage() {
   const router = useRouter();
   const [crew, setCrew] = useState<string[] | null>(null);
+  const [cap, setCap] = useState(35);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [claiming, setClaiming] = useState(false);
@@ -20,7 +21,7 @@ export default function InvitePage() {
   useEffect(() => {
     fetch("/api/friends")
       .then((r) => r.json())
-      .then((d) => setCrew((d.friends ?? []).map((f: { name: string }) => f.name)))
+      .then((d) => { setCrew((d.friends ?? []).map((f: { name: string }) => f.name)); if (d.cap) setCap(d.cap); })
       .catch(() => setCrew([]));
   }, []);
 
@@ -132,7 +133,7 @@ export default function InvitePage() {
       {crew && crew.length > 0 && (
         <section className="panel">
           <h2>The crew so far</h2>
-          <p className="sub">{crew.length}/25 in. Don&apos;t be the friend who misses kickoff.</p>
+          <p className="sub">{crew.length}/{cap} in. Don&apos;t be the friend who misses kickoff.</p>
           <div className="chips">
             {crew.map((n) => (
               <span key={n} className="chip on" style={{ cursor: "default" }}>
