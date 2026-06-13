@@ -6,7 +6,6 @@
 // first-alert expectation line, ICS footer.
 
 import { use, useEffect, useMemo, useState } from "react";
-import AmbientPlayer from "@/components/AmbientPlayer";
 import PitchRun from "@/components/PitchRun";
 
 type Device = "google-app" | "ios" | "android";
@@ -83,7 +82,6 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
 
   return (
     <div className="shell">
-      <AmbientPlayer />
       <PitchRun />
       <header className="hero" style={{ paddingBottom: 0 }}>
         <span className="kicker">🎉 {data ? `${data.name} — picks locked` : "saving…"}</span>
