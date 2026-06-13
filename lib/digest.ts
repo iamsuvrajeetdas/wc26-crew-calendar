@@ -10,7 +10,7 @@ import { renderTitle } from "./render";
 import { fetchNews } from "./sources/espn-source";
 import { computeInsights } from "./insight";
 
-const DIGEST_HOUR_UTC = 2; // 02:30 UTC ≈ 08:00 IST
+const DIGEST_HOUR_UTC = 4; // 04:30 UTC = 10:00 IST
 const DIGEST_MIN_UTC = 30;
 
 export async function digestDue(sb: SupabaseClient, nowMs: number): Promise<boolean> {
