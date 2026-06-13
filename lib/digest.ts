@@ -10,6 +10,7 @@ import { renderTitle } from "./render";
 import { fetchNews } from "./sources/espn-source";
 import { computeInsights } from "./insight";
 import { fetchCommunityBuzz } from "./community";
+import { curateBuzz } from "./buzz-ai";
 
 const DIGEST_HOUR_UTC = 4; // 04:30 UTC = 10:00 IST
 const DIGEST_MIN_UTC = 30;
@@ -41,12 +42,13 @@ export async function sendDigest(
     sb.from("matches").select("*").eq("state", "final").order("kickoff_utc", { ascending: false }),
     sb.from("friends").select("id, calendar_id, timezone").not("calendar_id", "is", null),
     fetchNews(2),
-    fetchCommunityBuzz(8),
+    fetchCommunityBuzz(25),
   ]);
   const todays = (todayRes.data ?? []).map(rowToMatch);
   const allFinals = (finalsRes.data ?? []).map(rowToMatch);
   const finals = allFinals.slice(0, 3);
   const insights = computeInsights(allFinals);
+  const curated = await curateBuzz(ground.map((g) => g.headline), 5);
   const friends = friendsRes.data ?? [];
 
   // Results block is timezone-independent (just scores).
@@ -57,7 +59,13 @@ export async function sendDigest(
   });
 
   const buzzLines = news.map((n, i) => `${i + 1}. ${n.headline}${n.url ? "\n   " + n.url : ""}`);
-  const groundLines = ground.map((n, i) => `${i + 1}. ${n.headline}${n.source ? " — " + n.source : ""}`);
+  const groundBlock = curated.length
+    ? "🗣️ ON THE GROUND — the buzz\n" + curated.map((c, i) => `${i + 1}. ${c}`).join("\n")
+    : ground.length
+      ? "🗣️ ON THE GROUND — the wider buzz\n" +
+        ground.slice(0, 8).map((n, i) => `${i + 1}. ${n.headline}${n.source ? " — " + n.source : ""}`).join("\n") +
+        "\n📲 more → https://news.google.com/search?q=FIFA%20World%20Cup%202026"
+      : "";
   void renderTitle;
 
   const startMs = nowMs + 2 * 60_000;
@@ -80,7 +88,7 @@ export async function sendDigest(
     if (resultLines.length) parts.push("🏁 LATEST RESULTS\n" + resultLines.join("\n"));
     if (insights.length) parts.push("💡 INSIGHT OF THE DAY\n" + insights.join("\n"));
     if (buzzLines.length) parts.push("📰 HEADLINES\n" + buzzLines.join("\n"));
-    if (groundLines.length) parts.push("🗣️ ON THE GROUND — the wider buzz\n" + groundLines.join("\n") + "\n📲 more → https://news.google.com/search?q=FIFA%20World%20Cup%202026");
+    if (groundBlock) parts.push(groundBlock);
     parts.push("Times in your timezone · open the calendar for lineups & live scores.");
 
     try {
