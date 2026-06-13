@@ -7,6 +7,13 @@ import { friendByToken } from "@/lib/friends";
 import { fullReconcileFriend } from "@/lib/reconcile";
 import { ensureFriendCalendar } from "@/lib/calendar";
 
+// Heaviest user-facing path: first save provisions the Google calendar + writes
+// every picked/followed/knockout event (35-200+ serial Google API calls) before
+// responding, so the done page can truthfully say "I see it." Give it the full
+// window (the background cron/sync route already uses 300) — without this the
+// implicit default could 504 a heavy selection and leave a half-built calendar.
+export const maxDuration = 300;
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
