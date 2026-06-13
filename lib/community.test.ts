@@ -19,3 +19,13 @@ describe("parseGoogleNews", () => {
     expect(parseGoogleNews(xml, 1).length).toBe(1);
   });
 });
+
+describe("parseGoogleNews near-duplicate collapse", () => {
+  it("collapses same-match highlights from different outlets", () => {
+    const xml = `<rss><channel>
+    <item><title>USA vs Paraguay highlights, FIFA World Cup 2026 - The Hindu</title><link>https://a</link><source>The Hindu</source></item>
+    <item><title>USA vs Paraguay Highlights, FIFA World Cup 2026: Balogun brace - TOI</title><link>https://b</link><source>TOI</source></item>
+    </channel></rss>`;
+    expect(parseGoogleNews(xml, 6).length).toBe(1);
+  });
+});

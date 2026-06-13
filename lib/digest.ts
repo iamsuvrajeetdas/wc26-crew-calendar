@@ -57,7 +57,7 @@ export async function sendDigest(
   });
 
   const buzzLines = news.map((n, i) => `${i + 1}. ${n.headline}${n.url ? "\n   " + n.url : ""}`);
-  const groundLines = ground.map((n, i) => `${i + 1}. ${n.headline}${n.source ? " (" + n.source + ")" : ""}${n.url ? "\n   " + n.url : ""}`);
+  const groundLines = ground.map((n, i) => `${i + 1}. ${n.headline}${n.source ? " — " + n.source : ""}`);
   void renderTitle;
 
   const startMs = nowMs + 2 * 60_000;
@@ -80,7 +80,7 @@ export async function sendDigest(
     if (resultLines.length) parts.push("🏁 LATEST RESULTS\n" + resultLines.join("\n"));
     if (insights.length) parts.push("💡 INSIGHT OF THE DAY\n" + insights.join("\n"));
     if (buzzLines.length) parts.push("📰 HEADLINES\n" + buzzLines.join("\n"));
-    if (groundLines.length) parts.push("🗣️ ON THE GROUND — the wider buzz\n" + groundLines.join("\n"));
+    if (groundLines.length) parts.push("🗣️ ON THE GROUND — the wider buzz\n" + groundLines.join("\n") + "\n📲 more → https://news.google.com/search?q=FIFA%20World%20Cup%202026");
     parts.push("Times in your timezone · open the calendar for lineups & live scores.");
 
     try {

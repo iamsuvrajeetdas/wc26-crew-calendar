@@ -32,7 +32,7 @@ export function parseGoogleNews(xml: string, limit = 6): NewsItem[] {
     const source = s ? decode(s[1]) : "";
     let headline = decode(t[1]);
     if (source && headline.endsWith(" - " + source)) headline = headline.slice(0, -(source.length + 3)).trim();
-    const key = headline.toLowerCase().slice(0, 50);
+    const key = headline.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 38);
     if (!headline || seen.has(key)) continue;
     seen.add(key);
     out.push({ headline: headline.slice(0, 95), source, url: l ? decode(l[1]) : "" });
