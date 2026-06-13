@@ -85,6 +85,26 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
     setWebcalLink(`webcal://${location.host}/api/ics/${token}`);
   }, [token]);
 
+  // Growth: invite a friend. Shares the JOIN url (homepage), never the personal
+  // pick link — a friend should land on sign-up, not edit your picks.
+  const [shared, setShared] = useState(false);
+  const shareInvite = async () => {
+    const url = location.origin;
+    const text =
+      "I'm tracking the World Cup right inside my calendar with the crew — fixtures, live scores, lineups, all automatic. Join the crew:";
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "WC26 Crew Calendar", text, url });
+      } else {
+        await navigator.clipboard?.writeText(`${text} ${url}`);
+        setShared(true);
+        setTimeout(() => setShared(false), 3000);
+      }
+    } catch {
+      /* share sheet dismissed — no-op */
+    }
+  };
+
   const next = data?.nextPick;
 
   return (
@@ -195,6 +215,14 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
             )}
           </p>
         </div>
+      </section>
+
+      <section className="panel">
+        <h2>Bring your crew 📣</h2>
+        <p className="sub">It&apos;s better with the gang. Pull them in — one tap.</p>
+        <button className="big-btn" style={{ width: "100%", padding: "14px 20px" }} onClick={shareInvite}>
+          {shared ? "Link copied — paste it in the group chat! ✓" : "Share / invite a friend ⚽"}
+        </button>
       </section>
 
       <section className="panel">
