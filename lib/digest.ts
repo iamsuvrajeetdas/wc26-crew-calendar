@@ -40,8 +40,8 @@ export async function sendDigest(
     sb.from("matches").select("*").gte("kickoff_utc", dayStr + "T00:00:00Z").lt("kickoff_utc", dayStr + "T23:59:59Z").order("kickoff_utc"),
     sb.from("matches").select("*").eq("state", "final").order("kickoff_utc", { ascending: false }),
     sb.from("friends").select("id, calendar_id, timezone").not("calendar_id", "is", null),
-    fetchNews(5),
-    fetchCommunityBuzz(6),
+    fetchNews(2),
+    fetchCommunityBuzz(8),
   ]);
   const todays = (todayRes.data ?? []).map(rowToMatch);
   const allFinals = (finalsRes.data ?? []).map(rowToMatch);
