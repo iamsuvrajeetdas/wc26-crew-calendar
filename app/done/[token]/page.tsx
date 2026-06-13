@@ -78,6 +78,13 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
     return `https://calendar.google.com/calendar/u/0/r?cid=${encodeURIComponent(data.calendarId)}`;
   }, [data]);
 
+  // Native Apple Calendar subscription — one tap, alarms baked in, no Google
+  // account or syncselect. Works the moment picks are saved (no calendarReady wait).
+  const [webcalLink, setWebcalLink] = useState<string | null>(null);
+  useEffect(() => {
+    setWebcalLink(`webcal://${location.host}/api/ics/${token}`);
+  }, [token]);
+
   const next = data?.nextPick;
 
   return (
@@ -124,7 +131,12 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
           <span className="n">1</span>
           <p>
             <b>Add your calendar.</b>{" "}
-            {data?.calendarReady && cidLink ? (
+            {device === "ios" ? (
+              // Apple Calendar: native webcal subscription, ready immediately.
+              <a className="big-btn" style={{ display: "inline-block", padding: "14px 20px", textDecoration: "none", animation: "pop 0.4s ease" }} href={webcalLink ?? "#"} onClick={() => setStep(2)}>
+                Add to Apple Calendar 📅
+              </a>
+            ) : data?.calendarReady && cidLink ? (
               <a className="big-btn" style={{ display: "inline-block", padding: "14px 20px", textDecoration: "none", animation: "pop 0.4s ease" }} href={cidLink} target="_blank" rel="noreferrer" onClick={() => setStep(2)}>
                 Add my calendar 📅
               </a>
@@ -141,7 +153,7 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
             {device === "google-app" &&
               "Google Calendar app → ☰ → Settings → tap the WC26 calendar → Notifications → add “At time of event”."}
             {device === "ios" &&
-              "First visit calendar.google.com/calendar/syncselect in your browser and tick the WC26 calendar (iPhones hide new calendars until you do). Then in Google Calendar settings, set its notification to “At time of event”. Apple Calendar alone won't show alerts for it."}
+              "Already handled — reminders (1h before + at kickoff) are built into the subscription, so just tap “Subscribe” when Apple Calendar asks and keep alerts on. (Want the live score ticking in the title too? Switch to “Google Calendar app” above.)"}
             {device === "android" &&
               "Google Calendar app → ☰ → Settings → WC26 calendar → Notifications → “At time of event”."}{" "}
             <button className="chip" style={{ minHeight: 36, fontSize: 13 }} onClick={() => setStep(3)}>
@@ -198,11 +210,11 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
       </section>
 
       <p style={{ fontSize: 13, textAlign: "center", opacity: 0.85 }}>
-        Not on Google Calendar?{" "}
-        <a className="linkish" style={{ color: "var(--gold)" }} href={`/api/ics/${token}`}>
+        Any other calendar app?{" "}
+        <a className="linkish" style={{ color: "var(--gold)" }} href={`/api/ics/${token}?dl=1`}>
           Download your .ics
         </a>{" "}
-        (no live updates — schedule only).
+        (schedule + reminders; live score in the title needs Google Calendar).
       </p>
     </div>
   );
