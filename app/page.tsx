@@ -136,7 +136,7 @@ export default function InvitePage() {
           <p className="sub">{crew.length}/{cap} in. Don&apos;t be the friend who misses kickoff.</p>
           <div className="chips">
             {crew.map((m) => (
-              <span key={m.name} className="chip on" style={{ cursor: "default" }}>
+              <span key={m.name} className={`chip ${m.charm ? "founder" : "rookie"}`} style={{ cursor: "default" }}>
                 {m.charm ? m.charm + " " : ""}{m.name}
               </span>
             ))}
@@ -147,6 +147,7 @@ export default function InvitePage() {
       <p style={{ fontSize: 13, textAlign: "center", opacity: 0.85 }}>
         Not using Google Calendar? You&apos;ll get an .ics file too (no live updates).
       </p>
+      <p className="crew-foot">⚽ Made for the crew · World Cup 2026</p>
     </div>
   );
 }
