@@ -12,7 +12,7 @@ import LiveStrip from "@/components/LiveStrip";
 
 export default function InvitePage() {
   const router = useRouter();
-  const [crew, setCrew] = useState<string[] | null>(null);
+  const [crew, setCrew] = useState<{ name: string; charm: string }[] | null>(null);
   const [cap, setCap] = useState(35);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +21,7 @@ export default function InvitePage() {
   useEffect(() => {
     fetch("/api/friends")
       .then((r) => r.json())
-      .then((d) => { setCrew((d.friends ?? []).map((f: { name: string }) => f.name)); if (d.cap) setCap(d.cap); })
+      .then((d) => { setCrew((d.friends ?? []).map((f: { name: string; charm?: string }) => ({ name: f.name, charm: f.charm ?? "" }))); if (d.cap) setCap(d.cap); })
       .catch(() => setCrew([]));
   }, []);
 
@@ -135,9 +135,9 @@ export default function InvitePage() {
           <h2>The crew so far</h2>
           <p className="sub">{crew.length}/{cap} in. Don&apos;t be the friend who misses kickoff.</p>
           <div className="chips">
-            {crew.map((n) => (
-              <span key={n} className="chip on" style={{ cursor: "default" }}>
-                {n}
+            {crew.map((m) => (
+              <span key={m.name} className="chip on" style={{ cursor: "default" }}>
+                {m.charm ? m.charm + " " : ""}{m.name}
               </span>
             ))}
           </div>

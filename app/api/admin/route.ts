@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/db";
 import { dayOf } from "@/lib/quota";
 import { MAX_FRIENDS } from "@/lib/config";
+import { charm } from "@/lib/charms";
 
 function authed(req: NextRequest): boolean {
   const t = req.headers.get("x-admin-token") ?? req.nextUrl.searchParams.get("t");
@@ -31,7 +32,7 @@ export async function GET(req: NextRequest) {
         }),
       ),
       sb.from("quota_days").select("writes, budget").eq("day_utc", dayOf(Date.now())).maybeSingle(),
-      sb.from("friends").select("id, display_name, claimed_at, calendar_id, invite_token"),
+      sb.from("friends").select("id, display_name, claimed_at, calendar_id, invite_token").order("claimed_at", { ascending: true, nullsFirst: false }),
       sb.from("event_mappings").select("friend_id"),
     ]);
 
@@ -52,9 +53,10 @@ export async function GET(req: NextRequest) {
       cap: MAX_FRIENDS,
       sources: lastBySource,
       quota: { writes: quota.data?.writes ?? 0, budget: quota.data?.budget ?? null },
-      crew: (friends.data ?? []).map((f) => ({
+      crew: (friends.data ?? []).map((f, i) => ({
         id: f.id,
         name: f.display_name,
+        charm: charm(i),
         claimed: Boolean(f.claimed_at),
         calendarReady: Boolean(f.calendar_id),
         events: eventCounts.get(f.id) ?? 0,

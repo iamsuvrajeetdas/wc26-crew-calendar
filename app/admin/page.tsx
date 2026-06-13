@@ -12,7 +12,7 @@ interface AdminData {
   tickAgeS: number | null;
   sources: { source: string; at: string | null; ok: boolean | null }[];
   quota: { writes: number; budget: number | null };
-  crew: { id: string; name: string; claimed: boolean; calendarReady: boolean; events: number }[];
+  crew: { id: string; name: string; charm?: string; claimed: boolean; calendarReady: boolean; events: number }[];
 }
 
 const VERDICT_BG: Record<string, string> = {
@@ -141,7 +141,7 @@ export default function AdminPage() {
         {data.crew.map((f) => (
           <p key={f.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "6px 0" }}>
             <span>
-              <b>{f.name}</b>{" "}
+              <b>{f.charm ? f.charm + " " : ""}{f.name}</b>{" "}
               <span style={{ opacity: 0.6, fontSize: 13 }}>
                 {f.calendarReady ? "📅" : "⏳"} {f.events} events
               </span>
