@@ -7,7 +7,7 @@ export const MAX_FRIENDS = 50;
 // lower than MAX_FRIENDS: tighter number reads as scarcity and keeps the crew
 // feeling exclusive. Front says less, back holds more. Bump this to scale the
 // visible cap over time (started at 25 founders, +10 for friends-of-friends).
-export const DISPLAY_CAP = 35;
+export const DISPLAY_CAP = 44;
 
 // Hall of Fame creator loop: the handle crew members tag in their story to get
 // inducted. The founder is the HOST (not ranked) — #1 stays open for the crew.
