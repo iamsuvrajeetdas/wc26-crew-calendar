@@ -264,6 +264,26 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
         </button>
       </section>
 
+      <section className="panel">
+        <h2>Your personal link</h2>
+        <p className="sub">Bookmark it — change picks anytime, everything re-syncs.</p>
+        <p className="linkish">{typeof window !== "undefined" ? `${location.origin}/pick/${token}` : ""}</p>
+        <button
+          className="chip"
+          onClick={() => navigator.clipboard?.writeText(`${location.origin}/pick/${token}`)}
+        >
+          Copy link
+        </button>
+      </section>
+
+      <p style={{ fontSize: 13, textAlign: "center", opacity: 0.85 }}>
+        Any other calendar app?{" "}
+        <a className="linkish" style={{ color: "var(--gold)" }} href={`/api/ics/${token}?dl=1`}>
+          Download your .ics
+        </a>{" "}
+        (schedule + reminders; live score in the title needs Google Calendar).
+      </p>
+
       <section className="panel hof">
         <h2>🏆 Hall of Fame</h2>
         <p className="sub">The crew who spread the word. Ranked by who posts first — top spots are scarce and forever.</p>
@@ -294,26 +314,6 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
         </a>
         <p className="hof-fine">+ early access to the next tracker</p>
       </section>
-
-      <section className="panel">
-        <h2>Your personal link</h2>
-        <p className="sub">Bookmark it — change picks anytime, everything re-syncs.</p>
-        <p className="linkish">{typeof window !== "undefined" ? `${location.origin}/pick/${token}` : ""}</p>
-        <button
-          className="chip"
-          onClick={() => navigator.clipboard?.writeText(`${location.origin}/pick/${token}`)}
-        >
-          Copy link
-        </button>
-      </section>
-
-      <p style={{ fontSize: 13, textAlign: "center", opacity: 0.85 }}>
-        Any other calendar app?{" "}
-        <a className="linkish" style={{ color: "var(--gold)" }} href={`/api/ics/${token}?dl=1`}>
-          Download your .ics
-        </a>{" "}
-        (schedule + reminders; live score in the title needs Google Calendar).
-      </p>
     </div>
   );
 }
