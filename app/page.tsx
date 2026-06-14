@@ -8,10 +8,12 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import PitchRun from "@/components/PitchRun";
 import LiveStrip from "@/components/LiveStrip";
+import { FOUNDER_IG, FOUNDER_IG_URL } from "@/lib/config";
 
 export default function InvitePage() {
   const router = useRouter();
   const [crew, setCrew] = useState<{ name: string; charm: string }[] | null>(null);
+  const [hof, setHof] = useState<string[]>([]);
   const [cap, setCap] = useState(35);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -20,9 +22,15 @@ export default function InvitePage() {
   useEffect(() => {
     fetch("/api/friends")
       .then((r) => r.json())
-      .then((d) => { setCrew((d.friends ?? []).map((f: { name: string; charm?: string }) => ({ name: f.name, charm: f.charm ?? "" }))); if (d.cap) setCap(d.cap); })
+      .then((d) => {
+        setCrew((d.friends ?? []).map((f: { name: string; charm?: string }) => ({ name: f.name, charm: f.charm ?? "" })));
+        setHof((d.hallOfFame ?? []).map((h: { name: string }) => h.name));
+        if (d.cap) setCap(d.cap);
+      })
       .catch(() => setCrew([]));
   }, []);
+
+  const medal = (rank: number) => (rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : "📣");
 
   const go = async () => {
     if (name.trim().length < 2 || claiming) return;
@@ -127,6 +135,40 @@ export default function InvitePage() {
           <p style={{ color: "var(--card-red)", fontWeight: 700, marginBottom: 0 }}>{error}</p>
         )}
       </section>
+
+      {crew && (
+        <section className="panel hof">
+          <h2>🏆 Hall of Fame</h2>
+          <p className="sub">The crew who spread the word. Ranked by who posts first — top spots are scarce and forever.</p>
+          {hof.length > 0 ? (
+            <div className="hof-list">
+              {hof.map((nm, i) => (
+                <div key={nm} className={`hof-row${i < 3 ? " top" : ""}`}>
+                  <span className="hof-rank">{medal(i + 1)} #{i + 1}</span>
+                  <span className="hof-name">{nm}</span>
+                  {i === 0 && <span className="hof-first">first to post</span>}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="hof-open">
+              <div className="hof-slot1">🥇 #1 — OPEN · be the first, this spot is forever</div>
+              <div className="hof-slot-row">
+                <span>🥈 #2 open</span>
+                <span>🥉 #3 open</span>
+              </div>
+            </div>
+          )}
+          <p className="hof-host">
+            🎬 Hosted by{" "}
+            <a href={FOUNDER_IG_URL} target="_blank" rel="noreferrer">@{FOUNDER_IG}</a>
+          </p>
+          <a className="hof-cta" href={FOUNDER_IG_URL} target="_blank" rel="noreferrer">
+            📣 Post a story · tag @{FOUNDER_IG} → claim your spot
+          </a>
+          <p className="hof-fine">+ early access to the next tracker</p>
+        </section>
+      )}
 
       {crew && crew.length > 0 && (
         <section className="panel">

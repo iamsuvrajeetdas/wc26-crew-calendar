@@ -8,3 +8,8 @@ export const MAX_FRIENDS = 50;
 // feeling exclusive. Front says less, back holds more. Bump this to scale the
 // visible cap over time (started at 25 founders, +10 for friends-of-friends).
 export const DISPLAY_CAP = 35;
+
+// Hall of Fame creator loop: the handle crew members tag in their story to get
+// inducted. The founder is the HOST (not ranked) — #1 stays open for the crew.
+export const FOUNDER_IG = "iwokeupandchoseviolenc3";
+export const FOUNDER_IG_URL = "https://www.instagram.com/iwokeupandchoseviolenc3";

@@ -46,6 +46,11 @@ export async function GET(req: NextRequest) {
       eventCounts.set(m.friend_id, (eventCounts.get(m.friend_id) ?? 0) + 1);
     }
 
+    // Hall of Fame status (migration-safe): which crew are inducted.
+    const inducted = new Set<string>();
+    const hof = await sb.from("friends").select("id, evangelist_at").not("evangelist_at", "is", null);
+    if (!hof.error) for (const f of hof.data ?? []) inducted.add(f.id);
+
     return NextResponse.json({
       verdict,
       failing,
@@ -60,6 +65,7 @@ export async function GET(req: NextRequest) {
         claimed: Boolean(f.claimed_at),
         calendarReady: Boolean(f.calendar_id),
         events: eventCounts.get(f.id) ?? 0,
+        evangelist: inducted.has(f.id),
       })),
     });
   } catch (e) {
@@ -106,8 +112,26 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: sent > 0, sent, firesAt: new Date(startMs).toISOString(), ...(lastError ? { lastError } : {}) });
     }
 
+    // 🏆 Hall of Fame induct/uninduct (creator loop). Honor system: the founder
+    // verifies the tagged story, then taps Induct. evangelist_at orders the rank.
+    if (action === "induct" || action === "uninduct") {
+      if (typeof friendId !== "string") return NextResponse.json({ error: "friendId required" }, { status: 422 });
+      const sb3 = supabase();
+      const { error } = await sb3
+        .from("friends")
+        .update({ evangelist_at: action === "induct" ? new Date().toISOString() : null })
+        .eq("id", friendId);
+      if (error) {
+        return NextResponse.json(
+          { error: "Hall of Fame needs the evangelist_at column — run migration 002 in the Supabase SQL editor." },
+          { status: 409 },
+        );
+      }
+      return NextResponse.json({ ok: true });
+    }
+
     if (action !== "remove" || typeof friendId !== "string") {
-      return NextResponse.json({ error: "action=remove or action=broadcast required" }, { status: 422 });
+      return NextResponse.json({ error: "action=remove|broadcast|induct|uninduct required" }, { status: 422 });
     }
     const sb = supabase();
     const { data: f } = await sb.from("friends").select("calendar_id, display_name").eq("id", friendId).single();

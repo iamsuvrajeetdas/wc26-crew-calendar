@@ -318,6 +318,25 @@ details.past summary { cursor: pointer; font-weight: 800; opacity: 0.7; padding:
 .founder-note b { font-weight: 800; }
 .founder-sign { display: block; margin-top: 8px; text-align: right; font-weight: 800; font-style: italic; color: #8a6400; }
 
+/* Hall of Fame — the scarce top tier (creator-loop reward) */
+.hof-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.hof-row { display: flex; align-items: center; gap: 11px; padding: 10px 13px; border-radius: 13px; background: #eef3ee; border: 1.5px solid rgba(16,17,19,.14); }
+.hof-row.top { background: linear-gradient(135deg, #ffe680, #ffc107); border: 2px solid #b8860b; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+.hof-rank { font-weight: 900; font-size: 15px; min-width: 58px; color: #5f5e5a; }
+.hof-row.top .hof-rank { color: #8a6400; }
+.hof-name { font-weight: 800; color: var(--ink); font-size: 15px; }
+.hof-first { margin-left: auto; font-size: 11px; font-weight: 800; color: #8a6400; }
+.hof-open { margin-top: 12px; }
+.hof-slot1 { border: 2px dashed #e0a800; border-radius: 14px; padding: 14px; background: #fffaeb; font-weight: 900; color: #8a6400; font-size: 14px; text-align: center; }
+.hof-slot-row { display: flex; gap: 8px; margin-top: 8px; }
+.hof-slot-row span { flex: 1; border: 1.5px dashed rgba(184,134,11,.45); border-radius: 12px; padding: 9px; text-align: center; font-weight: 800; font-size: 13px; color: #9a7400; }
+.hof-host { margin: 13px 0 0; font-size: 13px; font-weight: 700; color: #8a6400; }
+.hof-host a { color: #8a6400; }
+.hof-cta { display: block; margin-top: 11px; background: linear-gradient(135deg, #ffe680, #ffc107); border: 2px solid #b8860b; border-radius: 13px; padding: 12px; text-align: center; font-weight: 900; color: var(--ink); text-decoration: none; font-size: 14px; }
+.hof-fine { margin: 6px 0 0; text-align: center; font-size: 12px; opacity: 0.75; }
+.hof-ask { margin: 12px 0 0; padding: 12px 14px; font-size: 13px; line-height: 1.5; color: var(--ink); background: linear-gradient(135deg, rgba(255,230,128,.30), rgba(255,193,7,.16)); border: 1px solid rgba(184,134,11,.35); border-radius: 12px; }
+.hof-ask a { color: #8a6400; font-weight: 800; }
+
 /* Name input focus */
 .shell input:focus { outline: none; border-color: var(--pitch-bright); box-shadow: 0 0 0 3px rgba(18,179,74,.25); }
 

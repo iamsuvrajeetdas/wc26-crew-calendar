@@ -7,6 +7,7 @@
 
 import { use, useEffect, useMemo, useState } from "react";
 import PitchRun from "@/components/PitchRun";
+import { FOUNDER_IG, FOUNDER_IG_URL } from "@/lib/config";
 
 type Device = "google-app" | "ios" | "android";
 
@@ -251,6 +252,11 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
         <button className="big-btn" style={{ width: "100%", padding: "14px 20px" }} onClick={shareInvite}>
           {shared ? "Link copied — paste it in the group chat! ✓" : "Share / invite a friend ⚽"}
         </button>
+        <p className="hof-ask">
+          🏆 <b>Want in the Hall of Fame?</b> Post a story of your crew calendar, tag{" "}
+          <a href={FOUNDER_IG_URL} target="_blank" rel="noreferrer">@{FOUNDER_IG}</a>, and you&apos;re featured
+          at the top of the crew — plus early access to the next tracker.
+        </p>
       </section>
 
       <section className="panel">

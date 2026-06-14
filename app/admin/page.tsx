@@ -12,7 +12,7 @@ interface AdminData {
   tickAgeS: number | null;
   sources: { source: string; at: string | null; ok: boolean | null }[];
   quota: { writes: number; budget: number | null };
-  crew: { id: string; name: string; charm?: string; claimed: boolean; calendarReady: boolean; events: number }[];
+  crew: { id: string; name: string; charm?: string; claimed: boolean; calendarReady: boolean; events: number; evangelist?: boolean }[];
 }
 
 const VERDICT_BG: Record<string, string> = {
@@ -77,6 +77,16 @@ export default function AdminPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "remove", friendId }),
     });
+    load(token);
+  };
+
+  const induct = async (friendId: string, on: boolean) => {
+    const r = await fetch(`/api/admin?t=${encodeURIComponent(token)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: on ? "induct" : "uninduct", friendId }),
+    }).then((x) => x.json()).catch(() => null);
+    if (r?.error) alert(r.error);
     load(token);
   };
 
@@ -146,9 +156,19 @@ export default function AdminPage() {
                 {f.calendarReady ? "📅" : "⏳"} {f.events} events
               </span>
             </span>
-            <button className="chip" style={{ minHeight: 34, fontSize: 12 }} onClick={() => remove(f.id, f.name)}>
-              evict
-            </button>
+            <span style={{ display: "flex", gap: 6 }}>
+              <button
+                className={`chip${f.evangelist ? " on" : ""}`}
+                style={{ minHeight: 34, fontSize: 12 }}
+                onClick={() => induct(f.id, !f.evangelist)}
+                title="Hall of Fame: verify their tagged story, then induct"
+              >
+                {f.evangelist ? "🏆 in" : "induct"}
+              </button>
+              <button className="chip" style={{ minHeight: 34, fontSize: 12 }} onClick={() => remove(f.id, f.name)}>
+                evict
+              </button>
+            </span>
           </p>
         ))}
       </section>
