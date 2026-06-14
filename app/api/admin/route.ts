@@ -51,11 +51,17 @@ export async function GET(req: NextRequest) {
     const hof = await sb.from("friends").select("id, evangelist_at").not("evangelist_at", "is", null);
     if (!hof.error) for (const f of hof.data ?? []) inducted.add(f.id);
 
+    // F1 demand probe tally (migration-safe): the number behind the June-22 gate.
+    let wantsF1 = 0;
+    const f1c = await sb.from("series_votes").select("*", { count: "exact", head: true }).eq("series", "f1");
+    if (!f1c.error) wantsF1 = f1c.count ?? 0;
+
     return NextResponse.json({
       verdict,
       failing,
       tickAgeS,
       cap: MAX_FRIENDS,
+      wantsF1,
       sources: lastBySource,
       quota: { writes: quota.data?.writes ?? 0, budget: quota.data?.budget ?? null },
       crew: (friends.data ?? []).map((f, i) => ({

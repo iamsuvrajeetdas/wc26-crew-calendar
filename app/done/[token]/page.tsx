@@ -17,6 +17,7 @@ interface DoneData {
   calendarId: string | null;
   nextPick: { home_code: string; away_code: string; kickoff_utc: string } | null;
   counts: { picks: number; follows: number };
+  f1?: { count: number; voted: boolean };
 }
 
 const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "short", day: "numeric" });
@@ -120,6 +121,39 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
       }
     } catch {
       /* share sheet dismissed — no-op */
+    }
+  };
+
+  // F1 demand probe (B0): a supporting signal for the ~June 22 next-series gate.
+  // Not a feature — one tap tells the founder to build it. Optimistic + toggle;
+  // seeded once from the server so a poll can't clobber a fresh vote.
+  const [f1, setF1] = useState<{ count: number; voted: boolean } | null>(null);
+  const [f1Busy, setF1Busy] = useState(false);
+  const [f1Err, setF1Err] = useState(false);
+  useEffect(() => {
+    if (f1 === null && data?.f1) setF1(data.f1);
+  }, [data, f1]);
+
+  const voteF1 = async () => {
+    if (!f1 || f1Busy) return;
+    setF1Err(false);
+    setF1Busy(true);
+    const prev = f1;
+    setF1({ voted: !prev.voted, count: Math.max(0, prev.count + (prev.voted ? -1 : 1)) }); // optimistic
+    try {
+      const r = await fetch("/api/vote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, series: "f1" }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d?.error ?? "vote failed");
+      setF1({ voted: Boolean(d.voted), count: Number(d.count ?? 0) });
+    } catch {
+      setF1(prev); // revert
+      setF1Err(true);
+    } finally {
+      setF1Busy(false);
     }
   };
 
@@ -255,6 +289,31 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
           </p>
         </div>
       </section>
+
+      {f1 && (
+        <section className="panel f1vote">
+          <h2>Want F1 next? 🏎️</h2>
+          <p className="sub">
+            Loved how easy that was? F1 could ride in this same calendar — every practice, qualifying, sprint and
+            race, in your timezone, no new setup ever. <b>Not built yet</b> — one tap tells me to make it.
+          </p>
+          <button
+            className={`big-btn f1-btn${f1.voted ? " on" : ""}`}
+            style={{ width: "100%", padding: "14px 20px" }}
+            onClick={voteF1}
+            disabled={f1Busy}
+            aria-pressed={f1.voted}
+          >
+            {f1.voted ? "You're in for F1 👍 · tap to undo" : "Yes — I want F1 👍"}
+          </button>
+          {f1Err && (
+            <p className="sub" style={{ color: "var(--card-red)", marginTop: 8 }}>
+              Couldn&apos;t save that — tap to try again.
+            </p>
+          )}
+          {f1.count >= 3 && <p className="f1-tally">🏎️ {f1.count} of the crew want F1 next</p>}
+        </section>
+      )}
 
       <details className="panel help">
         <summary>📅 Calendar not showing up? Step-by-step fix</summary>

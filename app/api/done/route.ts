@@ -49,12 +49,29 @@ export async function GET(req: NextRequest) {
       nextPick = data;
     }
 
+    // F1 demand probe state for the upvote button (migration-safe: degrade to
+    // hidden/0 if migration 003 hasn't run yet — never 500 the done page).
+    let f1 = { count: 0, voted: false };
+    {
+      const cnt = await sb.from("series_votes").select("*", { count: "exact", head: true }).eq("series", "f1");
+      if (!cnt.error) {
+        const mine = await sb
+          .from("series_votes")
+          .select("friend_id")
+          .eq("series", "f1")
+          .eq("friend_id", friend.id)
+          .maybeSingle();
+        f1 = { count: cnt.count ?? 0, voted: Boolean(mine.data) };
+      }
+    }
+
     return NextResponse.json({
       name: friend.display_name,
       calendarReady: Boolean(friend.calendar_id),
       calendarId: friend.calendar_id,
       nextPick,
       counts: { picks: pickIds.length, follows: codes.length },
+      f1,
     });
   } catch (e) {
     return NextResponse.json({ error: String(e).slice(0, 200) }, { status: 500 });
