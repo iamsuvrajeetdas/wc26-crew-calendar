@@ -256,6 +256,40 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
         </div>
       </section>
 
+      <details className="panel help">
+        <summary>📅 Calendar not showing up? Step-by-step fix</summary>
+        {device === "ios" ? (
+          <div>
+            <p className="sub">
+              On iPhone, use the <b>&ldquo;Add to Apple Calendar&rdquo;</b> button up top — one tap, reminders built in.
+            </p>
+            <ol>
+              <li>Tap <b>Add to Apple Calendar</b> in step 1 above.</li>
+              <li>When the sheet pops up, tap <b>Subscribe</b> and keep alerts on.</li>
+              <li>Open the <b>Calendar</b> app → <b>Calendars</b> (bottom bar) → make sure <b>WC26</b> is ticked.</li>
+            </ol>
+          </div>
+        ) : (
+          <div>
+            <p className="sub">
+              Tapped &ldquo;Add my calendar&rdquo; but the matches aren&apos;t in your calendar? It&apos;s subscribed to
+              your account — the app just needs to switch it on.
+            </p>
+            <ol>
+              <li>Open the <b>Google Calendar app</b> on your phone (not the browser).</li>
+              <li>Tap <b>☰</b> — the three lines, top-left corner.</li>
+              <li>Scroll down. Under your account you&apos;ll see <b>WC26 — {data?.name ?? "your name"}</b>.</li>
+              <li>Tap the circle next to it so it turns on (filled with colour).</li>
+              <li>Go back and pull down to refresh — your matches appear.</li>
+            </ol>
+            <p className="help-fall">
+              Still nothing? Re-tap <b>&ldquo;Add my calendar 📅&rdquo;</b> at the top and make sure you choose the{" "}
+              <b>same Google account</b> that&apos;s signed in on your phone.
+            </p>
+          </div>
+        )}
+      </details>
+
       <section className="panel">
         <h2>Bring your crew 📣</h2>
         <p className="sub">It&apos;s better with the gang. Pull them in — one tap.</p>
