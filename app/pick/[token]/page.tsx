@@ -37,6 +37,17 @@ interface PickerData {
 const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 
+// Staged reassurance while /api/picks provisions the Google calendar + writes
+// every event (35-200 serial Google calls — up to ~a minute on first build).
+// The messages advance on a timer so the wait never looks frozen.
+const BUILD_MSGS = [
+  "Creating your personal calendar…",
+  "Adding your teams and matches…",
+  "Writing every kickoff into Google Calendar…",
+  "Setting up reminders + live scores…",
+  "Almost there — first build takes a moment…",
+];
+
 export default function PickerPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const router = useRouter();
@@ -46,6 +57,8 @@ export default function PickerPage({ params }: { params: Promise<{ token: string
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confetti, setConfetti] = useState(false);
+  const [built, setBuilt] = useState(false);
+  const [buildStep, setBuildStep] = useState(0);
 
   useEffect(() => {
     fetch(`/api/picker?token=${token}&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`)
@@ -60,6 +73,16 @@ export default function PickerPage({ params }: { params: Promise<{ token: string
       })
       .catch(() => setError("This link doesn't look right — tap your name again from the group link."));
   }, [token]);
+
+  // Advance the build messages while saving so the wait feels alive, not frozen.
+  useEffect(() => {
+    if (!saving) {
+      setBuildStep(0);
+      return;
+    }
+    const id = setInterval(() => setBuildStep((s) => Math.min(s + 1, BUILD_MSGS.length - 1)), 6000);
+    return () => clearInterval(id);
+  }, [saving]);
 
   const groups = useMemo(() => {
     const g = new Map<string, Team[]>();
@@ -118,8 +141,9 @@ export default function PickerPage({ params }: { params: Promise<{ token: string
         body: JSON.stringify({ token, picks: [...picks], follows: [...follows] }),
       });
       if (!res.ok) throw new Error((await res.json()).error);
+      setBuilt(true);
       setConfetti(true);
-      setTimeout(() => router.push(`/done/${token}`), 900);
+      setTimeout(() => router.push(`/done/${token}`), 1100);
     } catch {
       setError("Save hiccuped — tap the big button again.");
       setSaving(false);
@@ -153,6 +177,22 @@ export default function PickerPage({ params }: { params: Promise<{ token: string
 
   return (
     <div className="shell">
+      {saving && (
+        <div className="build-overlay" role="status" aria-live="polite">
+          <div className="build-card">
+            <div className={`build-ball${built ? " done" : ""}`} aria-hidden="true">{built ? "🎉" : "⚽"}</div>
+            <h2>{built ? "You're all set!" : "Building your calendar…"}</h2>
+            <p className="build-msg">{built ? "Opening your calendar…" : BUILD_MSGS[buildStep]}</p>
+            {!built && (
+              <div className="build-bar">
+                <span />
+              </div>
+            )}
+            <p className="build-fine">One-time setup — the first build can take up to a minute. Keep this page open.</p>
+          </div>
+        </div>
+      )}
+
       {confetti && (
         <div className="confetti" aria-hidden="true">
           {Array.from({ length: 40 }, (_, i) => (
