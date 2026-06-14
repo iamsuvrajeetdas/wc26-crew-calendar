@@ -141,11 +141,11 @@ export async function POST(req: NextRequest) {
     }
     const sb = supabase();
     const { data: f } = await sb.from("friends").select("calendar_id, display_name").eq("id", friendId).single();
-    await sb.from("event_mappings").delete().eq("friend_id", friendId);
-    await sb.from("picks").delete().eq("friend_id", friendId);
-    await sb.from("follows").delete().eq("friend_id", friendId);
-    await sb.from("series_votes").delete().eq("friend_id", friendId); // explicit (matches the other child deletes); cascade is a backstop
-    await sb.from("friends").delete().eq("id", friendId);
+
+    // Delete the Google calendar FIRST: if this friend just joined/built, a
+    // background reconcile may still be fanning events into their calendar.
+    // Killing the calendar stops new event_mappings from being created, which
+    // would otherwise FK-block the friend delete below.
     if (f?.calendar_id) {
       const { hasGoogleCreds } = await import("@/lib/gcal");
       if (hasGoogleCreds()) {
@@ -157,6 +157,26 @@ export async function POST(req: NextRequest) {
           .catch(() => {});
       }
     }
+
+    // event_mappings/picks/follows reference friends(id) WITHOUT cascade, so a
+    // racing reconcile re-inserting event_mappings between our child-delete and
+    // the friend-delete leaves the friend FK-blocked. Retry until the friend row
+    // is actually gone; surface a real error instead of a false ok (the old bug:
+    // the friend delete error was swallowed and the route returned ok:true).
+    let delErr: { message: string } | null = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await sb.from("event_mappings").delete().eq("friend_id", friendId);
+      await sb.from("picks").delete().eq("friend_id", friendId);
+      await sb.from("follows").delete().eq("friend_id", friendId);
+      await sb.from("series_votes").delete().eq("friend_id", friendId);
+      const res = await sb.from("friends").delete().eq("id", friendId);
+      delErr = res.error;
+      if (!delErr) break;
+    }
+    if (delErr) {
+      return NextResponse.json({ error: `evict didn't complete (try again in a moment): ${delErr.message}` }, { status: 409 });
+    }
+
     await sb.from("sync_log").insert({ source: "claim", ok: true, detail: { removed: f?.display_name } });
     return NextResponse.json({ ok: true });
   } catch (e) {
