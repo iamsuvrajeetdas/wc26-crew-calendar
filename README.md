@@ -2,6 +2,18 @@
 
 World Cup 2026 matches in your friends' Google Calendars — lineups in the description before kickoff, live score in the event title, results after. $0 stack, zero installs, zero friend OAuth. Retires July 19, 2026.
 
+Live: **https://wakacal.vercel.app** (= wc26crew.vercel.app).
+
+## Documentation
+
+| Doc | For |
+|-----|-----|
+| [docs/architecture.md](docs/architecture.md) | How it works and why — the engine tick, server-owned calendars, idempotency, data sources |
+| [docs/operations.md](docs/operations.md) | Running it — deploy, OAuth re-mint, DB migrations, admin (induct/evict/broadcast), the cron pinger, degradation runbook |
+| [docs/reference.md](docs/reference.md) | The surface — env vars, API routes, config constants, DB tables, schedules |
+
+The rest of this file is the original build contract and spike log (historical).
+
 **Build contract:** `~/.gstack/projects/NEWPro/suvrajeet-wc26-design-20260612-003950.md` (APPROVED via /autoplan, 44 logged decisions). Rendered-string templates in `lib/render.ts` are **frozen hash inputs** — changing one re-patches every event on every calendar. Test plan: `~/.gstack/projects/NEWPro/suvrajeet-wc26-test-plan-20260612.md`.
 
 ## Ship policy (decision #10/#38 — do not reorder)
