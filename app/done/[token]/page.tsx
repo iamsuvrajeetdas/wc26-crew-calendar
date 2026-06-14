@@ -41,6 +41,7 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
   const [device, setDevice] = useState<Device>("google-app");
   const [webview, setWebview] = useState(false);
   const [step, setStep] = useState(1);
+  const [hof, setHof] = useState<string[]>([]);
 
   useEffect(() => {
     setDevice((localStorage.getItem("wc26_device") as Device) ?? detectDevice());
@@ -80,6 +81,15 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
   useEffect(() => {
     localStorage.setItem("wc26_device", device);
   }, [device]);
+
+  // Hall of Fame lives here (the add-to-calendar phase), not on the public landing.
+  useEffect(() => {
+    fetch("/api/friends")
+      .then((r) => r.json())
+      .then((d) => setHof((d.hallOfFame ?? []).map((h: { name: string }) => h.name)))
+      .catch(() => {});
+  }, []);
+  const medal = (rank: number) => (rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : "📣");
 
   const cidLink = useMemo(() => {
     if (!data?.calendarId) return null;
@@ -252,11 +262,37 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
         <button className="big-btn" style={{ width: "100%", padding: "14px 20px" }} onClick={shareInvite}>
           {shared ? "Link copied — paste it in the group chat! ✓" : "Share / invite a friend ⚽"}
         </button>
-        <p className="hof-ask">
-          🏆 <b>Want in the Hall of Fame?</b> Post a story of your crew calendar, tag{" "}
-          <a href={FOUNDER_IG_URL} target="_blank" rel="noreferrer">@{FOUNDER_IG}</a>, and you&apos;re featured
-          at the top of the crew — plus early access to the next tracker.
+      </section>
+
+      <section className="panel hof">
+        <h2>🏆 Hall of Fame</h2>
+        <p className="sub">The crew who spread the word. Ranked by who posts first — top spots are scarce and forever.</p>
+        {hof.length > 0 ? (
+          <div className="hof-list">
+            {hof.map((nm, i) => (
+              <div key={nm} className={`hof-row${i < 3 ? " top" : ""}`}>
+                <span className="hof-rank">{medal(i + 1)} #{i + 1}</span>
+                <span className="hof-name">{nm}</span>
+                {i === 0 && <span className="hof-first">first to post</span>}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="hof-open">
+            <div className="hof-slot1">🥇 #1 — OPEN · be the first, this spot is forever</div>
+            <div className="hof-slot-row">
+              <span>🥈 #2 open</span>
+              <span>🥉 #3 open</span>
+            </div>
+          </div>
+        )}
+        <p className="hof-host">
+          🎬 Hosted by <a href={FOUNDER_IG_URL} target="_blank" rel="noreferrer">@{FOUNDER_IG}</a>
         </p>
+        <a className="hof-cta" href={FOUNDER_IG_URL} target="_blank" rel="noreferrer">
+          📣 Post a story · tag @{FOUNDER_IG} → claim your spot
+        </a>
+        <p className="hof-fine">+ early access to the next tracker</p>
       </section>
 
       <section className="panel">
