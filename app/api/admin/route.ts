@@ -144,6 +144,7 @@ export async function POST(req: NextRequest) {
     await sb.from("event_mappings").delete().eq("friend_id", friendId);
     await sb.from("picks").delete().eq("friend_id", friendId);
     await sb.from("follows").delete().eq("friend_id", friendId);
+    await sb.from("series_votes").delete().eq("friend_id", friendId); // explicit (matches the other child deletes); cascade is a backstop
     await sb.from("friends").delete().eq("id", friendId);
     if (f?.calendar_id) {
       const { hasGoogleCreds } = await import("@/lib/gcal");
