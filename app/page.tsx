@@ -166,7 +166,6 @@ export default function InvitePage() {
           <a className="hof-cta" href={FOUNDER_IG_URL} target="_blank" rel="noreferrer">
             📣 Post a story · tag @{FOUNDER_IG} → claim your spot
           </a>
-          <p className="hof-fine">+ early access to the next tracker</p>
         </section>
       )}
 

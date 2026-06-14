@@ -333,7 +333,6 @@ details.past summary { cursor: pointer; font-weight: 800; opacity: 0.7; padding:
 .hof-host { margin: 13px 0 0; font-size: 13px; font-weight: 700; color: #8a6400; }
 .hof-host a { color: #8a6400; }
 .hof-cta { display: block; margin-top: 11px; background: linear-gradient(135deg, #ffe680, #ffc107); border: 2px solid #b8860b; border-radius: 13px; padding: 12px; text-align: center; font-weight: 900; color: var(--ink); text-decoration: none; font-size: 14px; }
-.hof-fine { margin: 6px 0 0; text-align: center; font-size: 12px; opacity: 0.75; }
 .hof-ask { margin: 12px 0 0; padding: 12px 14px; font-size: 13px; line-height: 1.5; color: var(--ink); background: linear-gradient(135deg, rgba(255,230,128,.30), rgba(255,193,7,.16)); border: 1px solid rgba(184,134,11,.35); border-radius: 12px; }
 .hof-ask a { color: #8a6400; font-weight: 800; }
 
