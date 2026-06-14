@@ -86,15 +86,15 @@ export default function InvitePage() {
       <section className="panel">
         <h2>What your calendar does</h2>
         <p className="sub">Subscribe once. Then it just… happens.</p>
+        <div className="feature-lead">
+          <b>⚡ Pick once. It runs itself.</b>
+          <span>Your matches, lineups, live scores and results land in the calendar you already check — no app, no logins, nothing to remember.</span>
+        </div>
         <div className="feature-grid">
-          <div className="feature"><span>⏰</span><b>Never miss kickoff</b><br />A reminder before every match you picked — plan your day around the games</div>
-          <div className="feature"><span>📋</span><b>Lineups, 1h before kickoff</b><br />Starting XI + formation appear inside the event</div>
-          <div className="feature"><span>🔴</span><b>Live score in the title</b><br />Your calendar becomes a scoreboard during play</div>
-          <div className="feature"><span>⚽</span><b>Goal alerts</b><br />A goal pops a notification on your lockscreen</div>
-          <div className="feature"><span>🎨</span><b>Colors = status</b><br />🟡 lineups in · 🔴 live · ⚫ full time</div>
-          <div className="feature"><span>🏁</span><b>Result + highlights</b><br />Score, scorers and a highlights link at FT</div>
-          <div className="feature"><span>🔮</span><b>All knockouts included</b><br />Every knockout match auto-added; names fill in as the bracket resolves</div>
-          <div className="feature"><span>📣</span><b>Crew broadcasts</b><br />Watch-party calls straight to your calendar</div>
+          <div className="feature"><span>🔴</span><b>Live score in the title</b><br />Your calendar turns into a scoreboard during play</div>
+          <div className="feature"><span>📋</span><b>Lineups, 1h before</b><br />Starting XI + formation, right inside the event</div>
+          <div className="feature"><span>🔮</span><b>All knockouts included</b><br />Auto-added; names fill in as the bracket resolves</div>
+          <div className="feature"><span>🏁</span><b>Results at full time</b><br />Score, scorers and a highlights link</div>
         </div>
       </section>
 

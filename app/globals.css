@@ -251,7 +251,10 @@ details.past summary { cursor: pointer; font-weight: 800; opacity: 0.7; padding:
   to { transform: rotate(360deg); }
 }
 
-/* ── Feature grid ── */
+/* ── Feature lead (the one hero benefit) + supporting grid ── */
+.feature-lead { margin: 0 0 12px; padding: 15px 16px; border-radius: 14px; background: linear-gradient(135deg, var(--pitch), var(--pitch-deep)); color: #fff; }
+.feature-lead b { display: block; font-size: 19px; font-weight: 900; letter-spacing: -.3px; }
+.feature-lead span { display: block; margin-top: 5px; font-size: 13.5px; line-height: 1.5; opacity: .95; }
 .feature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .feature { border: 2px solid var(--ink); border-radius: 12px; padding: 10px; font-size: 12.5px; line-height: 1.35; }
 .feature span { font-size: 22px; display: block; margin-bottom: 4px; }
