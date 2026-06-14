@@ -36,6 +36,7 @@ function inWebview(): boolean {
 export default function DonePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const [data, setData] = useState<DoneData | null>(null);
+  const [notFound, setNotFound] = useState(false);
   const [device, setDevice] = useState<Device>("google-app");
   const [webview, setWebview] = useState(false);
   const [step, setStep] = useState(1);
@@ -48,10 +49,16 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
     let timer: ReturnType<typeof setTimeout> | null = null;
     const load = () =>
       fetch(`/api/done?token=${token}`)
-        .then((r) => r.json())
-        .then((d: DoneData) => {
+        .then(async (r) => ({ ok: r.ok, d: await r.json().catch(() => ({})) }))
+        .then(({ ok, d }) => {
           if (stopped) return;
-          setData(d);
+          // Bad/expired token or malformed payload: show a friendly state,
+          // never crash on data.counts. Stop polling.
+          if (!ok || d?.error || typeof d?.counts === "undefined") {
+            setNotFound(true);
+            return;
+          }
+          setData(d as DoneData);
           // Keep watching until the calendar is provisioned — the Add button
           // lights up by itself, no refresh needed.
           if (!d.calendarReady) timer = setTimeout(load, 8000);
@@ -106,6 +113,27 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
   };
 
   const next = data?.nextPick;
+
+  if (notFound) {
+    return (
+      <div className="shell">
+        <PitchRun />
+        <section className="panel">
+          <h2>This link isn&apos;t valid</h2>
+          <p className="sub">
+            That calendar link doesn&apos;t match anyone in the crew — it may be mistyped or expired.
+          </p>
+          <a
+            className="big-btn"
+            style={{ display: "inline-block", padding: "14px 20px", textDecoration: "none" }}
+            href="/"
+          >
+            Claim your spot ⚽
+          </a>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="shell">
