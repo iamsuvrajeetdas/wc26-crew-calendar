@@ -23,6 +23,10 @@ describe("kickoffLocal per-user timezone", () => {
     expect(ist).toContain("12:30"); // 00:30 next day IST
     expect(ny).toContain("3:00");   // 15:00 EDT
     expect(lon).toContain("8:00");  // 20:00 BST
+    // Unified friendly labels (now shared with the digest, not "GMT-4").
+    expect(ist).toContain("IST");
+    expect(ny).toContain("ET");
+    expect(lon).toContain("UK");
   });
   it("falls back to crew default for invalid/missing tz (no throw)", () => {
     const bad = kickoffLocal(iso, "Garbage/Zone");

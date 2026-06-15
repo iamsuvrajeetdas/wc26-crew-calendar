@@ -12,16 +12,18 @@ export function isValidTz(tz: string | null | undefined): tz is string {
   }
 }
 
+// Per-user kickoff line, shown in BOTH the daily digest AND the (frozen) event
+// description. Friendly zone label ("ET" not "GMT-4") via tzLabel. NOTE: this
+// output feeds render.ts's event-description hash — a format change here
+// re-patches every event on every calendar. Changed consciously on 2026-06-14
+// to unify the event label with the digest (a one-time repaint).
 export function kickoffLocal(iso: string, tz?: string | null): string {
   const zone = isValidTz(tz) ? tz : process.env.CREW_TZ || "Asia/Kolkata";
-  const fmt = new Intl.DateTimeFormat("en-IN", {
-    timeZone: zone,
-    weekday: "short",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  });
-  return fmt.format(new Date(iso)).replace(",", "");
+  const d = new Date(iso);
+  const t = new Intl.DateTimeFormat("en-IN", { timeZone: zone, weekday: "short", hour: "numeric", minute: "2-digit" })
+    .format(d)
+    .replace(",", "");
+  return `${t} ${tzLabel(zone, d)}`;
 }
 
 // Friendly short labels for the zones the crew actually uses. Intl's "short"
@@ -53,17 +55,11 @@ export function tzLabel(zone: string, d: Date): string {
   return part?.value ?? "";
 }
 
-// Digest-ONLY kickoff line: same time as kickoffLocal but with the friendlier
-// zone label ("ET" not "GMT-4"). Deliberately separate from kickoffLocal so the
-// frozen render.ts event description (which embeds kickoffLocal in its hash)
-// never churns — changing the in-event label would re-patch every event.
+// The digest's name for the kickoff formatter. Now identical to kickoffLocal —
+// the event-description label was unified with the digest on 2026-06-14, so the
+// two no longer diverge. Kept as a named export for the digest call site.
 export function digestKickoff(iso: string, tz?: string | null): string {
-  const zone = isValidTz(tz) ? tz : process.env.CREW_TZ || "Asia/Kolkata";
-  const d = new Date(iso);
-  const t = new Intl.DateTimeFormat("en-IN", { timeZone: zone, weekday: "short", hour: "numeric", minute: "2-digit" })
-    .format(d)
-    .replace(",", "");
-  return `${t} ${tzLabel(zone, d)}`;
+  return kickoffLocal(iso, tz);
 }
 
 // The calendar day (YYYY-MM-DD) of an instant in a given zone. Used to send each
