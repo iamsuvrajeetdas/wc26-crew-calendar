@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { rowToMatch } from "./db";
 import { GcalWriter, hasGoogleCreds } from "./gcal";
 import { kickoffLocal } from "./crewtz";
+import { flagFor } from "./flags-emoji";
 import { renderTitle } from "./render";
 import { fetchNews } from "./sources/espn-source";
 import { computeInsights } from "./insight";
@@ -51,11 +52,16 @@ export async function sendDigest(
   const curated = await curateBuzz(ground.map((g) => g.headline), 5);
   const friends = friendsRes.data ?? [];
 
+  // Full name + country flag (flag on the outer edge each side). Names come from
+  // fd.org; knockout placeholders ("Group A winner") get the 🏆 fallback flag.
+  const teamL = (t: { code: string; name: string }) => `${flagFor(t.code)} ${t.name}`;
+  const teamR = (t: { code: string; name: string }) => `${t.name} ${flagFor(t.code)}`;
+
   // Results block is timezone-independent (just scores).
   const resultLines = finals.map((m) => {
     const s = m.score!;
     const suffix = s.aet ? (s.pens ? ` (AET, pens ${s.pens.home}-${s.pens.away})` : " (AET)") : "";
-    return `${m.home.code} ${s.home}-${s.away} ${m.away.code}${suffix}`;
+    return `${teamL(m.home)} ${s.home}-${s.away} ${teamR(m.away)}${suffix}`;
   });
 
   const buzzLines = news.map((n, i) => `${i + 1}. ${n.headline}${n.url ? "\n   " + n.url : ""}`);
@@ -77,8 +83,8 @@ export async function sendDigest(
 
   for (const f of friends) {
     const todayLines = todays.map((m) => {
-      const teams = `${m.home.code} vs ${m.away.code}`;
-      if (m.state === "final" && m.score) return `🏁 ${m.home.code} ${m.score.home}-${m.score.away} ${m.away.code}`;
+      const teams = `${teamL(m.home)} vs ${teamR(m.away)}`;
+      if (m.state === "final" && m.score) return `🏁 ${teamL(m.home)} ${m.score.home}-${m.score.away} ${teamR(m.away)}`;
       if (m.state === "live" || m.state === "extra_time" || m.state === "penalties") return `🔴 LIVE: ${teams}`;
       return `⚽ ${teams} — ${kickoffLocal(m.kickoffUtc, f.timezone)}`;
     });
