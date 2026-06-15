@@ -31,7 +31,7 @@ export function kickoffLocal(iso: string, tz?: string | null): string {
 // back to "GMT-4" elsewhere; this map keeps the common ones clean (and DST-proof
 // by using the generic regional label, e.g. "ET" not EDT/EST).
 const TZ_LABEL: Record<string, string> = {
-  "Asia/Kolkata": "IST", "Asia/Colombo": "IST",
+  "Asia/Kolkata": "IST", "Asia/Calcutta": "IST", "Asia/Colombo": "IST",
   "America/New_York": "ET", "America/Toronto": "ET", "America/Detroit": "ET",
   "America/Chicago": "CT", "America/Mexico_City": "CT",
   "America/Denver": "MT", "America/Phoenix": "MST",
@@ -47,9 +47,19 @@ const TZ_LABEL: Record<string, string> = {
 
 export function tzLabel(zone: string, d: Date): string {
   if (TZ_LABEL[zone]) return TZ_LABEL[zone];
+  // Canonicalize legacy aliases (e.g. browser-reported "Asia/Calcutta" ->
+  // "Asia/Kolkata") where the runtime supports it, so they hit the map. The
+  // explicit aliases above are the deterministic guarantee regardless.
+  let canon = zone;
+  try {
+    canon = new Intl.DateTimeFormat("en", { timeZone: zone }).resolvedOptions().timeZone || zone;
+  } catch {
+    /* keep raw */
+  }
+  if (TZ_LABEL[canon]) return TZ_LABEL[canon];
   // Fallback: en-US gives EST/EDT/PDT for US zones, GMT±X for the rest —
   // correct, just less friendly. Better than nothing for an unmapped zone.
-  const part = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "short" })
+  const part = new Intl.DateTimeFormat("en-US", { timeZone: canon, timeZoneName: "short" })
     .formatToParts(d)
     .find((p) => p.type === "timeZoneName");
   return part?.value ?? "";

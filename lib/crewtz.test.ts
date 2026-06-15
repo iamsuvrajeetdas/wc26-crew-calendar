@@ -64,4 +64,8 @@ describe("digestKickoff friendly labels (digest-only, not the frozen path)", () 
   it("renders a non-empty label for an unmapped zone (no crash)", () => {
     expect(tzLabel("Africa/Nairobi", new Date(iso)).length).toBeGreaterThan(0);
   });
+  it("legacy alias Asia/Calcutta maps to IST (not GMT+5:30) — 29 of the crew use it", () => {
+    expect(tzLabel("Asia/Calcutta", new Date(iso))).toBe("IST");
+    expect(digestKickoff(iso, "Asia/Calcutta")).toContain("IST");
+  });
 });
