@@ -1,33 +1,48 @@
-// Daily morning digest: one calendar event per friend summarizing TODAY's
-// fixtures (in their timezone) + the last 3 results. Fires once/day at
-// DIGEST_HOUR_UTC via the minute pinger (reliable; no Vercel-cron dependency).
+// Daily morning digest: one calendar event per friend summarizing THEIR local
+// day's fixtures (in their timezone) + the last 3 results. Each friend gets it
+// at ~10am THEIR local time (not a single global UTC fire), guarded once per
+// friend per local day via friends.last_digest_day. Driven by the minute pinger.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rowToMatch } from "./db";
 import { GcalWriter, hasGoogleCreds } from "./gcal";
-import { kickoffLocal } from "./crewtz";
+import { digestKickoff, localDateInTz, localHourInTz } from "./crewtz";
 import { flagFor } from "./flags-emoji";
-import { renderTitle } from "./render";
 import { fetchNews } from "./sources/espn-source";
 import { computeInsights } from "./insight";
 import { fetchCommunityBuzz } from "./community";
 import { curateBuzz } from "./buzz-ai";
 
-const DIGEST_HOUR_UTC = 4; // 04:30 UTC = 10:00 IST
-const DIGEST_MIN_UTC = 30;
+const DIGEST_LOCAL_HOUR = 10; // deliver during each friend's local 10:00–10:59
+
+interface DigestFriend {
+  id: string;
+  calendar_id: string | null;
+  timezone: string | null;
+  last_digest_day: string | null;
+}
+
+// A friend is due when it's their local 10am hour and they haven't been sent
+// today's (their-local-day) digest yet. Pure given nowMs — unit-tested.
+export function isFriendDue(f: { timezone: string | null; last_digest_day: string | null }, nowMs: number): boolean {
+  return localHourInTz(nowMs, f.timezone) === DIGEST_LOCAL_HOUR && f.last_digest_day !== localDateInTz(nowMs, f.timezone);
+}
+
+// Migration-safe load: if last_digest_day isn't migrated yet (or the DB errors),
+// return null so the digest skips this tick rather than throwing in the tick.
+async function loadFriends(sb: SupabaseClient): Promise<DigestFriend[] | null> {
+  const { data, error } = await sb
+    .from("friends")
+    .select("id, calendar_id, timezone, last_digest_day")
+    .not("calendar_id", "is", null);
+  if (error) return null;
+  return (data ?? []) as DigestFriend[];
+}
 
 export async function digestDue(sb: SupabaseClient, nowMs: number): Promise<boolean> {
-  const now = new Date(nowMs);
-  const past = now.getUTCHours() > DIGEST_HOUR_UTC || (now.getUTCHours() === DIGEST_HOUR_UTC && now.getUTCMinutes() >= DIGEST_MIN_UTC);
-  if (!past) return false;
-  const startOfDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
-  const { data } = await sb
-    .from("sync_log")
-    .select("id")
-    .eq("source", "digest")
-    .gte("created_at", startOfDay)
-    .limit(1);
-  return (data?.length ?? 0) === 0;
+  const friends = await loadFriends(sb);
+  if (!friends) return false;
+  return friends.some((f) => isFriendDue(f, nowMs));
 }
 
 export async function sendDigest(
@@ -36,21 +51,26 @@ export async function sendDigest(
 ): Promise<{ sent: number; today: number } | { skipped: string }> {
   if (!hasGoogleCreds()) return { skipped: "no google creds" };
 
-  const now = new Date(nowMs);
-  const dayStr = now.toISOString().slice(0, 10);
-  const [todayRes, finalsRes, friendsRes, news, ground] = await Promise.all([
-    sb.from("matches").select("*").gte("kickoff_utc", dayStr + "T00:00:00Z").lt("kickoff_utc", dayStr + "T23:59:59Z").order("kickoff_utc"),
+  const friends = await loadFriends(sb);
+  if (!friends) return { skipped: "friends load failed (migration?)" };
+  const due = friends.filter((f) => isFriendDue(f, nowMs));
+  if (!due.length) return { skipped: "none due" };
+
+  // Shared (global) content — fetched once per wave of due friends.
+  // Candidate matches: a 48h window covers every due friend's local "today".
+  const winLo = new Date(nowMs - 24 * 3600_000).toISOString();
+  const winHi = new Date(nowMs + 24 * 3600_000).toISOString();
+  const [candRes, finalsRes, news, ground] = await Promise.all([
+    sb.from("matches").select("*").gte("kickoff_utc", winLo).lte("kickoff_utc", winHi).order("kickoff_utc"),
     sb.from("matches").select("*").eq("state", "final").order("kickoff_utc", { ascending: false }),
-    sb.from("friends").select("id, calendar_id, timezone").not("calendar_id", "is", null),
     fetchNews(2),
     fetchCommunityBuzz(25),
   ]);
-  const todays = (todayRes.data ?? []).map(rowToMatch);
+  const candidates = (candRes.data ?? []).map(rowToMatch);
   const allFinals = (finalsRes.data ?? []).map(rowToMatch);
   const finals = allFinals.slice(0, 3);
   const insights = computeInsights(allFinals);
   const curated = await curateBuzz(ground.map((g) => g.headline), 5);
-  const friends = friendsRes.data ?? [];
 
   // Full name + country flag (flag on the outer edge each side). Names come from
   // fd.org; knockout placeholders ("Group A winner") get the 🏆 fallback flag.
@@ -72,22 +92,22 @@ export async function sendDigest(
         ground.slice(0, 8).map((n, i) => `${i + 1}. ${n.headline}${n.source ? " — " + n.source : ""}`).join("\n") +
         "\n📲 more → https://news.google.com/search?q=FIFA%20World%20Cup%202026"
       : "";
-  void renderTitle;
 
   const startMs = nowMs + 2 * 60_000;
-  const title = todays.length
-    ? `📅 Today's World Cup — ${todays.length} match${todays.length > 1 ? "es" : ""}`
-    : "📅 World Cup — latest results";
   const writer = new GcalWriter();
   let sent = 0;
 
-  for (const f of friends) {
+  for (const f of due) {
+    const localToday = localDateInTz(nowMs, f.timezone);
+    // This friend's local-day fixtures, ordered by kickoff (query already sorted).
+    const todays = candidates.filter((m) => localDateInTz(m.kickoffUtc, f.timezone) === localToday);
     const todayLines = todays.map((m) => {
       const teams = `${teamL(m.home)} vs ${teamR(m.away)}`;
       if (m.state === "final" && m.score) return `🏁 ${teamL(m.home)} ${m.score.home}-${m.score.away} ${teamR(m.away)}`;
       if (m.state === "live" || m.state === "extra_time" || m.state === "penalties") return `🔴 LIVE: ${teams}`;
-      return `⚽ ${teams} — ${kickoffLocal(m.kickoffUtc, f.timezone)}`;
+      return `⚽ ${teams} — ${digestKickoff(m.kickoffUtc, f.timezone)}`;
     });
+
     const parts: string[] = [];
     if (todayLines.length) parts.push("⚽ TODAY\n" + todayLines.join("\n"));
     else parts.push("No matches today — rest day.");
@@ -97,21 +117,27 @@ export async function sendDigest(
     if (groundBlock) parts.push(groundBlock);
     parts.push("Times in your timezone · open the calendar for lineups & live scores.");
 
+    const title = todays.length
+      ? `📅 Today's World Cup — ${todays.length} match${todays.length > 1 ? "es" : ""}`
+      : "📅 World Cup — latest results";
+
     try {
       await writer.ensure(f.calendar_id!, null, {
         title,
         description: parts.join("\n\n"),
         startUtc: new Date(startMs).toISOString(),
         endUtc: new Date(startMs + 20 * 60_000).toISOString(),
-        matchId: `digest:${dayStr}`,
+        matchId: `digest:${localToday}`,
         colorId: "4",
       });
+      // Guard: one digest per friend per local day. Set only after a clean write.
+      await sb.from("friends").update({ last_digest_day: localToday }).eq("id", f.id);
       sent++;
     } catch {
       /* skip this friend, continue */
     }
   }
 
-  await sb.from("sync_log").insert({ source: "digest", ok: true, detail: { day: dayStr, sent, today: todays.length } });
-  return { sent, today: todays.length };
+  await sb.from("sync_log").insert({ source: "digest", ok: true, detail: { sent, due: due.length } });
+  return { sent, today: candidates.length };
 }
