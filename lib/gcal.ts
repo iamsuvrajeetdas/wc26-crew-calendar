@@ -45,6 +45,9 @@ export class GcalWriter implements CalendarWriter {
       end: { dateTime: e.endUtc },
       extendedProperties: { private: { matchId: e.matchId } },
       ...(e.colorId ? { colorId: e.colorId } : {}),
+      ...(e.reminders
+        ? { reminders: { useDefault: false, overrides: e.reminders.map((minutes) => ({ method: "popup", minutes })) } }
+        : {}),
     };
 
     if (googleEventId) {

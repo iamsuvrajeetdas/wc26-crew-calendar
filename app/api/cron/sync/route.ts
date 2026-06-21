@@ -81,6 +81,24 @@ export async function GET(req: NextRequest) {
         writer,
         now: () => Date.now(),
       });
+
+      // F1 lane — fully isolated: its own try/catch so an F1 failure can never
+      // disturb the WC26 tick above. OFF until FLAGS.f1; auto-fan-out to all
+      // friends gated separately behind FLAGS.f1FanoutAll (the post-pilot switch).
+      if (FLAGS.f1()) {
+        try {
+          const { ingestF1, f1RefreshDue } = await import("@/lib/f1-ingest");
+          if (await f1RefreshDue(sb, Date.now())) {
+            await ingestF1(2026);
+            if (FLAGS.f1FanoutAll()) {
+              const { reconcileF1AllFriends } = await import("@/lib/reconcile-f1");
+              await reconcileF1AllFriends();
+            }
+          }
+        } catch (e) {
+          await sb.from("sync_log").insert({ source: "f1", ok: false, detail: { error: String(e).slice(0, 300) } }).then(() => {}, () => {});
+        }
+      }
     } catch (e) {
       await sb
         .from("sync_log")

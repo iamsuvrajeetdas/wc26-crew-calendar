@@ -12,5 +12,6 @@ export const FLAGS = {
   alerts: () => flag("ALERTS_ENABLED"), // calendar-only synthetic events (decision #42)
   scenarios: () => flag("SCENARIOS_ENABLED"),
   espnAdapter: () => flag("ESPN_ADAPTER_ENABLED", true), // flips OFF on zod failure
-  f1: () => flag("F1_ENABLED"), // F1 ingest + fan-out; OFF until the pilot ramps it
+  f1: () => flag("F1_ENABLED"), // F1 lane: ingest + opt-out toggle + on-demand per-friend reconcile (pilot)
+  f1FanoutAll: () => flag("F1_FANOUT_ALL"), // tick auto-fans F1 to EVERY friend — the post-pilot launch switch
 } as const;

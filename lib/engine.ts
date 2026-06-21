@@ -54,6 +54,8 @@ export interface DesiredEvent {
   endUtc: string;
   matchId: string;
   colorId?: string;
+  /** Per-event reminder overrides (minutes before start). Omitted ⇒ calendar default (WC26). */
+  reminders?: number[];
 }
 
 export interface CalendarWriter {
