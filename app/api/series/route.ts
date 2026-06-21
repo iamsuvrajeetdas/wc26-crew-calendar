@@ -16,7 +16,24 @@ export async function GET(req: NextRequest) {
   const sb = supabase();
   const { data } = await sb.from("friend_series_hidden").select("series").eq("friend_id", friend.id);
   const hidden = new Set((data ?? []).map((r) => r.series));
-  return NextResponse.json({ f1Available: FLAGS.f1(), f1Hidden: hidden.has(F1_SERIES) });
+  const f1Hidden = hidden.has(F1_SERIES);
+
+  // "F1 belongs to this friend" = they have F1 events OR have opted out of them.
+  // During the pilot, only fanned-out friends qualify, so the toggle never claims
+  // F1 is on a calendar that doesn't have it. (The opt-out row keeps the toggle
+  // visible after hiding, so a pilot friend can always un-hide.)
+  const { count } = await sb
+    .from("event_mappings")
+    .select("*", { count: "exact", head: true })
+    .eq("friend_id", friend.id)
+    .eq("event_kind", "f1");
+  const f1OnCalendar = (count ?? 0) > 0;
+
+  return NextResponse.json({
+    f1Built: FLAGS.f1(), // F1 exists at all (kills the stale "not built yet" upvote probe)
+    f1Available: FLAGS.f1() && (f1OnCalendar || f1Hidden), // show the opt-out toggle
+    f1Hidden,
+  });
 }
 
 export async function POST(req: NextRequest) {

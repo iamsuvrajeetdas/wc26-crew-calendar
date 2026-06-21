@@ -159,12 +159,12 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
 
   // F1 subscription/opt-out — shown once F1 is live (FLAGS.f1). Until then the
   // upvote probe above stands in; the two are mutually exclusive.
-  const [f1Sub, setF1Sub] = useState<{ available: boolean; hidden: boolean } | null>(null);
+  const [f1Sub, setF1Sub] = useState<{ built: boolean; available: boolean; hidden: boolean } | null>(null);
   const [f1SubBusy, setF1SubBusy] = useState(false);
   useEffect(() => {
     fetch(`/api/series?token=${token}`)
       .then((r) => r.json())
-      .then((d) => setF1Sub({ available: Boolean(d.f1Available), hidden: Boolean(d.f1Hidden) }))
+      .then((d) => setF1Sub({ built: Boolean(d.f1Built), available: Boolean(d.f1Available), hidden: Boolean(d.f1Hidden) }))
       .catch(() => {});
   }, [token]);
 
@@ -339,7 +339,7 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
         </section>
       )}
 
-      {f1 && !f1Sub?.available && (
+      {f1 && f1Sub && !f1Sub.built && (
         <section className="panel f1vote">
           <h2>Want F1 next? 🏎️</h2>
           <p className="sub">
