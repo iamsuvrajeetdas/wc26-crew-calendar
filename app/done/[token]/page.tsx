@@ -157,6 +157,36 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
     }
   };
 
+  // F1 subscription/opt-out — shown once F1 is live (FLAGS.f1). Until then the
+  // upvote probe above stands in; the two are mutually exclusive.
+  const [f1Sub, setF1Sub] = useState<{ available: boolean; hidden: boolean } | null>(null);
+  const [f1SubBusy, setF1SubBusy] = useState(false);
+  useEffect(() => {
+    fetch(`/api/series?token=${token}`)
+      .then((r) => r.json())
+      .then((d) => setF1Sub({ available: Boolean(d.f1Available), hidden: Boolean(d.f1Hidden) }))
+      .catch(() => {});
+  }, [token]);
+
+  const toggleF1Hidden = async () => {
+    if (!f1Sub || f1SubBusy) return;
+    setF1SubBusy(true);
+    const nextHidden = !f1Sub.hidden;
+    setF1Sub({ ...f1Sub, hidden: nextHidden }); // optimistic
+    try {
+      const r = await fetch(`/api/series?token=${token}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ series: "f1", hidden: nextHidden }),
+      });
+      if (!r.ok) throw new Error();
+    } catch {
+      setF1Sub({ ...f1Sub, hidden: !nextHidden }); // revert
+    } finally {
+      setF1SubBusy(false);
+    }
+  };
+
   const next = data?.nextPick;
 
   if (notFound) {
@@ -290,7 +320,26 @@ export default function DonePage({ params }: { params: Promise<{ token: string }
         </div>
       </section>
 
-      {f1 && (
+      {f1Sub?.available && (
+        <section className="panel f1vote">
+          <h2>🏎️ F1 is on your calendar</h2>
+          <p className="sub">
+            Every practice, qualifying, sprint and race — in your timezone, in this same calendar, no new setup.{" "}
+            {f1Sub.hidden ? "You've hidden it for now." : "It's on."}
+          </p>
+          <button
+            className={`big-btn f1-btn${f1Sub.hidden ? "" : " on"}`}
+            style={{ width: "100%", padding: "14px 20px" }}
+            onClick={toggleF1Hidden}
+            disabled={f1SubBusy}
+            aria-pressed={!f1Sub.hidden}
+          >
+            {f1Sub.hidden ? "Show F1 in my calendar 🏎️" : "Hide F1 from my calendar"}
+          </button>
+        </section>
+      )}
+
+      {f1 && !f1Sub?.available && (
         <section className="panel f1vote">
           <h2>Want F1 next? 🏎️</h2>
           <p className="sub">
