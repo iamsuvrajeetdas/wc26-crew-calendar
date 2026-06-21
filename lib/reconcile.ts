@@ -8,6 +8,7 @@ import { describeStatus } from "./engine";
 import { GcalWriter, hasGoogleCreds } from "./gcal";
 import { rowToMatch, supabase } from "./db";
 import { kickoffLocal } from "./crewtz";
+import { WC26_SERIES, onlySeries } from "./series";
 
 export async function fullReconcileFriend(
   friendId: string,
@@ -38,7 +39,10 @@ export async function fullReconcileFriend(
     codes.length ? `away_code.in.(${codes.join(",")})` : null,
   ].filter(Boolean);
 
-  const desired = (await sb.from("matches").select("*").or(ors.join(","))).data ?? [];
+  // C1 guard: this WC26 reconcile only ever touches WC26 rows. The .eq filters
+  // at the DB; onlySeries is the in-memory belt-and-suspenders. F1 has its own lane.
+  const rawDesired = (await sb.from("matches").select("*").eq("series", WC26_SERIES).or(ors.join(","))).data ?? [];
+  const desired = onlySeries(rawDesired, WC26_SERIES);
   const desiredIds = new Set(desired.map((r) => r.id as string));
 
   const { data: mappings } = await sb

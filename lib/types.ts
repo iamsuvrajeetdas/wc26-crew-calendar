@@ -65,6 +65,10 @@ export interface Match {
   venueTzLabel: string | null; // e.g. "ET" — used by the staleness footer
   /** Wall-clock at the data fetch that produced this snapshot (stale-write guard). */
   fetchedAtUtc: string;
+  /** Series discriminator: absent/"wc26" = World Cup soccer, "f1" = Formula 1 session. */
+  series?: string;
+  /** Pre-rendered event label for non-soccer series (F1 session title); null for soccer. */
+  label?: string | null;
 }
 
 export type EventKind = "match" | "alert" | "scenario";

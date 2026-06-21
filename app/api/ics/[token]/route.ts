@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabase, rowToMatch } from "@/lib/db";
 import { friendByToken } from "@/lib/friends";
 import { renderTitle } from "@/lib/render";
+import { WC26_SERIES } from "@/lib/series";
 
 export const dynamic = "force-dynamic"; // always serve a fresh feed
 
@@ -36,6 +37,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ token: stri
   const { data: rows } = await sb
     .from("matches")
     .select("*")
+    .eq("series", WC26_SERIES) // C1 guard: the WC26 ICS feed never emits F1 events
     .or(
       [
         "stage.neq.GROUP",

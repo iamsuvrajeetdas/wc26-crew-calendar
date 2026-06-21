@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/db";
 import { friendByToken } from "@/lib/friends";
 import { isValidTz } from "@/lib/crewtz";
+import { WC26_SERIES } from "@/lib/series";
 
 export async function GET(req: NextRequest) {
   try {
@@ -22,6 +23,7 @@ export async function GET(req: NextRequest) {
       sb
         .from("matches")
         .select("id, kickoff_utc, stage, group_name, home_code, home_name, home_placeholder, away_code, away_name, away_placeholder, state, venue, city, score")
+        .eq("series", WC26_SERIES) // C1 guard: the WC26 picker only shows soccer matches
         .order("kickoff_utc"),
       sb.from("picks").select("match_id").eq("friend_id", friend.id),
       sb.from("follows").select("team_code").eq("friend_id", friend.id),

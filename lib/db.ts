@@ -6,6 +6,7 @@ import type { FriendTarget, MappingRow, Storage } from "./engine";
 import { WINDOW_AFTER_MS, WINDOW_BEFORE_MS } from "./window";
 import { dayOf, DEFAULT_DAILY_WRITE_BUDGET } from "./quota";
 import type { Match } from "./types";
+import { WC26_SERIES } from "./series";
 
 export function supabase(): SupabaseClient {
   const url = process.env.SUPABASE_URL;
@@ -32,6 +33,8 @@ export function rowToMatch(r: Record<string, any>): Match {
     city: r.city,
     venueTzLabel: r.venue_tz_label,
     fetchedAtUtc: r.fetched_at_utc ? new Date(r.fetched_at_utc).toISOString() : new Date(0).toISOString(),
+    series: r.series ?? WC26_SERIES,
+    label: r.label ?? null,
   };
 }
 
@@ -44,6 +47,7 @@ export class SupabaseStorage implements Storage {
     const { data, error } = await this.sb
       .from("matches")
       .select("*")
+      .eq("series", WC26_SERIES) // C1 guard: the WC26 engine tick never sees F1 rows
       .gte("kickoff_utc", from)
       .lte("kickoff_utc", to);
     if (error) throw new Error(`matchesInWindow: ${error.message}`);
@@ -51,7 +55,7 @@ export class SupabaseStorage implements Storage {
   }
 
   async allKickoffs(): Promise<string[]> {
-    const { data, error } = await this.sb.from("matches").select("kickoff_utc");
+    const { data, error } = await this.sb.from("matches").select("kickoff_utc").eq("series", WC26_SERIES);
     if (error) throw new Error(`allKickoffs: ${error.message}`);
     return (data ?? []).map((r) => new Date(r.kickoff_utc).toISOString());
   }

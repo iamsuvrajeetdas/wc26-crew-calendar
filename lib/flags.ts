@@ -12,4 +12,5 @@ export const FLAGS = {
   alerts: () => flag("ALERTS_ENABLED"), // calendar-only synthetic events (decision #42)
   scenarios: () => flag("SCENARIOS_ENABLED"),
   espnAdapter: () => flag("ESPN_ADAPTER_ENABLED", true), // flips OFF on zod failure
+  f1: () => flag("F1_ENABLED"), // F1 ingest + fan-out; OFF until the pilot ramps it
 } as const;

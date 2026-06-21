@@ -6,6 +6,7 @@ import { supabase } from "@/lib/db";
 import { friendByToken } from "@/lib/friends";
 import { ensureFriendCalendar } from "@/lib/calendar";
 import { fullReconcileFriend } from "@/lib/reconcile";
+import { WC26_SERIES } from "@/lib/series";
 
 export async function GET(req: NextRequest) {
   try {
@@ -41,6 +42,7 @@ export async function GET(req: NextRequest) {
       const { data } = await sb
         .from("matches")
         .select("home_code, away_code, kickoff_utc")
+        .eq("series", WC26_SERIES) // C1 guard: "next pick" is a WC26-only concept here
         .or(ors.join(","))
         .gte("kickoff_utc", new Date().toISOString())
         .order("kickoff_utc")
