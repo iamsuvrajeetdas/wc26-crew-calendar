@@ -117,16 +117,26 @@ export async function reconcileF1Friend(
     deleted++;
   }
 
-  await sb.from("sync_log").insert({ source: "reconcile-f1", ok: true, detail: { friend: friendId, created, patched, deleted } });
+  // Log only on real change — this runs for every friend every tick, so a no-op
+  // (all hash-skips) must stay silent or it floods sync_log on the free tier.
+  if (created || patched || deleted) {
+    await sb.from("sync_log").insert({ source: "reconcile-f1", ok: true, detail: { friend: friendId, created, patched, deleted } });
+  }
   return { created, patched, deleted };
 }
 
 /** Fan out F1 to every friend with a calendar (subscribed-by-default; hidden friends get a cleanup). */
-export async function reconcileF1AllFriends(): Promise<{ friends: number }> {
+export async function reconcileF1AllFriends(): Promise<{ friends: number; created: number; patched: number; deleted: number }> {
   const sb = supabase();
   const { data: friends } = await sb.from("friends").select("id").not("calendar_id", "is", null);
+  let created = 0, patched = 0, deleted = 0;
   for (const f of friends ?? []) {
-    await reconcileF1Friend(f.id).catch(() => {});
+    const r = await reconcileF1Friend(f.id).catch(() => null);
+    if (r && "created" in r) { created += r.created; patched += r.patched; deleted += r.deleted; }
   }
-  return { friends: (friends ?? []).length };
+  // One summary row per tick, and only when something actually changed.
+  if (created || patched || deleted) {
+    await sb.from("sync_log").insert({ source: "reconcile-f1-all", ok: true, detail: { friends: (friends ?? []).length, created, patched, deleted } });
+  }
+  return { friends: (friends ?? []).length, created, patched, deleted };
 }
