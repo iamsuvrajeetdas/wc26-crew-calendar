@@ -89,11 +89,14 @@ export async function GET(req: NextRequest) {
         try {
           const { ingestF1, f1RefreshDue } = await import("@/lib/f1-ingest");
           if (await f1RefreshDue(sb, Date.now())) {
-            await ingestF1(2026);
-            if (FLAGS.f1FanoutAll()) {
-              const { reconcileF1AllFriends } = await import("@/lib/reconcile-f1");
-              await reconcileF1AllFriends();
-            }
+            await ingestF1(2026); // schedule refresh — every ~6h
+          }
+          // Fan-out runs every tick (decoupled from the 6h ingest): resumes the
+          // initial burst across ticks (idempotent hash-skip), then steady-state
+          // is cheap DB-only and auto-picks up new friends + schedule changes.
+          if (FLAGS.f1FanoutAll()) {
+            const { reconcileF1AllFriends } = await import("@/lib/reconcile-f1");
+            await reconcileF1AllFriends();
           }
         } catch (e) {
           await sb.from("sync_log").insert({ source: "f1", ok: false, detail: { error: String(e).slice(0, 300) } }).then(() => {}, () => {});

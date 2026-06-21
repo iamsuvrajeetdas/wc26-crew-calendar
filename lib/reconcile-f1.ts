@@ -15,6 +15,10 @@ import { F1_SERIES, onlySeries } from "./series";
 const EVENT_KIND = "f1";
 // Show sessions from 3h ago (so a race stays visible while running) into the future.
 const PAST_GRACE_MS = 3 * 60 * 60 * 1000;
+// Only the next N race weekends (distinct rounds) live in a calendar at once — it
+// rolls forward as weekends pass, keeping calendars light instead of dumping the
+// whole season. Bump this to widen the horizon.
+const WEEKENDS_AHEAD = 4;
 const DURATION_MIN: Record<string, number> = { RACE: 120, SPRINT: 90, SPRINT_QUALIFYING: 60, QUALIFYING: 60, FP1: 90, FP2: 90, FP3: 90 };
 
 export async function isFriendHidingSeries(friendId: string, series: string): Promise<boolean> {
@@ -46,8 +50,18 @@ export async function reconcileF1Friend(
   let desired: ReturnType<typeof rowToMatch>[] = [];
   if (!hidden) {
     const cutoff = new Date(Date.now() - PAST_GRACE_MS).toISOString();
-    const raw = (await sb.from("matches").select("*").eq("series", F1_SERIES).gte("kickoff_utc", cutoff)).data ?? [];
-    desired = onlySeries(raw, F1_SERIES).map(rowToMatch);
+    const raw = onlySeries(
+      (await sb.from("matches").select("*").eq("series", F1_SERIES).gte("kickoff_utc", cutoff).order("kickoff_utc")).data ?? [],
+      F1_SERIES,
+    );
+    // Keep only the next WEEKENDS_AHEAD distinct rounds (group_name = "Round N").
+    const rounds: string[] = [];
+    for (const r of raw) {
+      const g = r.group_name ?? "";
+      if (!rounds.includes(g)) rounds.push(g);
+    }
+    const keep = new Set(rounds.slice(0, WEEKENDS_AHEAD));
+    desired = raw.filter((r) => keep.has(r.group_name ?? "")).map(rowToMatch);
   }
   const desiredIds = new Set(desired.map((m) => m.id));
 
