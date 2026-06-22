@@ -13,3 +13,7 @@ export const DISPLAY_CAP = 55;
 // inducted. The founder is the HOST (not ranked) — #1 stays open for the crew.
 export const FOUNDER_IG = "iwokeupandchoseviolenc3";
 export const FOUNDER_IG_URL = "https://www.instagram.com/iwokeupandchoseviolenc3";
+
+// Canonical public origin (used in server-side messages like the digest, where
+// there's no browser `location`). wc26crew + wakacal both alias this deployment.
+export const SITE_URL = "https://wc26crew.vercel.app";

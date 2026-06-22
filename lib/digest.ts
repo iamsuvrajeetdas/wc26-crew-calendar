@@ -12,14 +12,19 @@ import { fetchNews } from "./sources/espn-source";
 import { computeInsights } from "./insight";
 import { fetchCommunityBuzz } from "./community";
 import { curateBuzz } from "./buzz-ai";
+import { FLAGS } from "./flags";
+import { SITE_URL } from "./config";
 
 const DIGEST_LOCAL_HOUR = 10; // deliver during each friend's local 10:00–10:59
+// One-time F1-launch heads-up in the digest; auto-expires (no cleanup needed).
+const F1_LAUNCH_NOTE_UNTIL = Date.parse("2026-06-28T00:00:00Z");
 
 interface DigestFriend {
   id: string;
   calendar_id: string | null;
   timezone: string | null;
   last_digest_day: string | null;
+  invite_token: string | null;
 }
 
 // A friend is due when it's their local 10am hour and they haven't been sent
@@ -33,7 +38,7 @@ export function isFriendDue(f: { timezone: string | null; last_digest_day: strin
 async function loadFriends(sb: SupabaseClient): Promise<DigestFriend[] | null> {
   const { data, error } = await sb
     .from("friends")
-    .select("id, calendar_id, timezone, last_digest_day")
+    .select("id, calendar_id, timezone, last_digest_day, invite_token")
     .not("calendar_id", "is", null);
   if (error) return null;
   return (data ?? []) as DigestFriend[];
@@ -68,6 +73,15 @@ export async function sendDigest(
   ]);
   const candidates = (candRes.data ?? []).map(rowToMatch);
   const allFinals = (finalsRes.data ?? []).map(rowToMatch);
+
+  // One-time F1-launch heads-up: only while live, inside the window, and never
+  // to friends who already opted out (they don't need "here's how to hide it").
+  const showF1Launch = FLAGS.f1() && nowMs < F1_LAUNCH_NOTE_UNTIL;
+  const hiddenF1 = new Set<string>();
+  if (showF1Launch) {
+    const { data: h } = await sb.from("friend_series_hidden").select("friend_id").eq("series", "f1");
+    for (const r of h ?? []) hiddenF1.add(r.friend_id);
+  }
   const finals = allFinals.slice(0, 3);
   const insights = computeInsights(allFinals);
   const curated = await curateBuzz(ground.map((g) => g.headline), 5);
@@ -109,6 +123,13 @@ export async function sendDigest(
     });
 
     const parts: string[] = [];
+    if (showF1Launch && !hiddenF1.has(f.id)) {
+      const hide = f.invite_token ? ` Not into F1? Tap “Hide F1” on your page: ${SITE_URL}/done/${f.invite_token}` : "";
+      parts.push(
+        "🏎️ NEW — F1 just landed in your calendar! Every practice, qualifying & race, in your timezone, auto-updated." +
+          hide,
+      );
+    }
     if (todayLines.length) parts.push("⚽ TODAY\n" + todayLines.join("\n"));
     else parts.push("No matches today — rest day.");
     if (resultLines.length) parts.push("🏁 LATEST RESULTS\n" + resultLines.join("\n"));
