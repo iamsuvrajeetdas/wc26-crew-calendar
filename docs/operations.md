@@ -12,12 +12,12 @@ Live URLs: **https://wakacal.vercel.app** and **https://wc26crew.vercel.app**
 ## How to deploy
 
 The single most important rule: **the git commit author must be
-`iamsuvrajeetdas@gmail.com`.** A different author makes Vercel silently reject the
+`<your-github-email>`.** A different author makes Vercel silently reject the
 deploy ("Git author … must have access to team GTLINK") — no error, the deploy
 just doesn't take effect.
 
 ```bash
-git config user.email iamsuvrajeetdas@gmail.com   # one-time per clone; verify it stuck
+git config user.email <your-github-email>   # one-time per clone; verify it stuck
 git add <files> && git commit -m "…"
 git push origin main
 export VERCEL_TOKEN=$(grep -E '^VERCEL_TOKEN=' .env.local | cut -d= -f2- | tr -d '"')
@@ -29,7 +29,7 @@ bunx vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
 https://wakacal.vercel.app/` should be `200`.
 
 **Troubleshooting:** deploy "didn't take effect"? Check the commit author
-(`git log -1 --format='%ae'`) — if it's not `iamsuvrajeetdas@gmail.com`, amend
+(`git log -1 --format='%ae'`) — if it's not `<your-github-email>`, amend
 (`git commit --amend --reset-author`) and redeploy.
 
 ---
