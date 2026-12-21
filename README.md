@@ -4,6 +4,19 @@ World Cup 2026 matches in your friends' Google Calendars — lineups in the desc
 
 Live: **https://wakacal.vercel.app** (= wc26crew.vercel.app).
 
+## How it works
+
+```mermaid
+flowchart LR
+  E[ESPN: scores + lineups] --> T[Sync engine tick every minute]
+  F[football-data.org: fixtures] --> T
+  X[Cron pinger] --> T
+  T --> DB[(Supabase: state)]
+  T --> R[Render titles + descriptions]
+  R --> G[Google Calendar API: patch events]
+  G --> Fr[Friends' calendars]
+```
+
 ## Documentation
 
 | Doc | For |
